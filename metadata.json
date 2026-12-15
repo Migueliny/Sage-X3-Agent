@@ -1,0 +1,6 @@
+{
+  "name": "Sage X3 LedgerPilot",
+  "description": "Plataforma de automatización contable, servidor MCP y gobernanza HITL integrada para Sage X3.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

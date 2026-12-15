@@ -1,0 +1,423 @@
+{
+  "initializedAt": "2026-12-15T11:54:59.724Z",
+  "invoices": [
+    {
+      "invoiceId": "INV-0141",
+      "invoiceNumber": "FAC-2026-0141",
+      "company": "SOC01",
+      "site": "MAD01",
+      "supplierCode": "PROV-001",
+      "poNumber": "PO-2026-0891",
+      "invoiceDate": "2026-12-10",
+      "accountingDate": "2026-12-10",
+      "currency": "EUR",
+      "netTotal": 1450,
+      "taxTotal": 304.5,
+      "grossTotal": 1754.5,
+      "declaredIban": "ES9121000418450200051332",
+      "status": "NEW",
+      "lines": [
+        {
+          "lineNumber": 1,
+          "poLineNumber": 1,
+          "itemCode": "VALV-INOX-50",
+          "description": "Válvula neumática acero inoxidable DN50",
+          "invoicedQty": 10,
+          "unitPrice": 145,
+          "taxCode": "IVA21",
+          "lineNetAmount": 1450,
+          "lineTaxAmount": 304.5
+        }
+      ]
+    },
+    {
+      "invoiceId": "INV-0142",
+      "invoiceNumber": "FAC-2026-0142",
+      "company": "SOC01",
+      "site": "MAD01",
+      "supplierCode": "PROV-002",
+      "poNumber": "PO-2026-0892",
+      "invoiceDate": "2026-12-11",
+      "accountingDate": "2026-12-11",
+      "currency": "EUR",
+      "netTotal": 2336,
+      "taxTotal": 490.56,
+      "grossTotal": 2826.56,
+      "declaredIban": "ES7620770024003102575766",
+      "status": "NEW",
+      "lines": [
+        {
+          "lineNumber": 1,
+          "poLineNumber": 1,
+          "itemCode": "PALET-EUR-STD",
+          "description": "Lote embalaje técnico y paletización reforzada",
+          "invoicedQty": 40,
+          "unitPrice": 58.4,
+          "taxCode": "IVA21",
+          "lineNetAmount": 2336,
+          "lineTaxAmount": 490.56
+        }
+      ]
+    },
+    {
+      "invoiceId": "INV-0143",
+      "invoiceNumber": "FAC-2026-0143",
+      "company": "SOC01",
+      "site": "MAD01",
+      "supplierCode": "PROV-003",
+      "poNumber": "PO-2026-0893",
+      "invoiceDate": "2026-12-13",
+      "accountingDate": "2026-12-13",
+      "currency": "EUR",
+      "netTotal": 8080,
+      "taxTotal": 1696.8,
+      "grossTotal": 9776.8,
+      "declaredIban": "ES1001825632180201928374",
+      "status": "NEW",
+      "lines": [
+        {
+          "lineNumber": 1,
+          "poLineNumber": 1,
+          "itemCode": "PLC-MOD-S7",
+          "description": "Módulo de control PLC industrial serie S7",
+          "invoicedQty": 4,
+          "unitPrice": 2020,
+          "taxCode": "IVA21",
+          "lineNetAmount": 8080,
+          "lineTaxAmount": 1696.8
+        }
+      ]
+    },
+    {
+      "invoiceId": "INV-0144",
+      "invoiceNumber": "FAC-2026-0144",
+      "company": "SOC01",
+      "site": "MAD01",
+      "supplierCode": "PROV-004",
+      "poNumber": "PO-2026-0894",
+      "invoiceDate": "2026-11-28",
+      "accountingDate": "2026-11-28",
+      "currency": "EUR",
+      "netTotal": 7200,
+      "taxTotal": 1512,
+      "grossTotal": 8712,
+      "declaredIban": "ES6600491500051234567892",
+      "status": "NEW",
+      "lines": [
+        {
+          "lineNumber": 1,
+          "poLineNumber": 1,
+          "itemCode": "AUD-ERP-SEG",
+          "description": "Auditoría técnica e integración Sage X3 Syracuse",
+          "invoicedQty": 1,
+          "unitPrice": 7200,
+          "taxCode": "IVA21",
+          "lineNetAmount": 7200,
+          "lineTaxAmount": 1512
+        }
+      ]
+    }
+  ],
+  "purchaseOrders": [
+    {
+      "poNumber": "PO-2026-0891",
+      "company": "SOC01",
+      "site": "MAD01",
+      "supplierCode": "PROV-001",
+      "orderDate": "2026-12-01",
+      "currency": "EUR",
+      "status": "RECEIVED",
+      "lines": [
+        {
+          "lineNumber": 1,
+          "itemCode": "VALV-INOX-50",
+          "description": "Válvula neumática acero inoxidable DN50",
+          "orderedQty": 10,
+          "unitPrice": 145,
+          "taxCode": "IVA21",
+          "expenseAccount": "600000",
+          "dimensionCode": "CC-PROD"
+        }
+      ]
+    },
+    {
+      "poNumber": "PO-2026-0892",
+      "company": "SOC01",
+      "site": "MAD01",
+      "supplierCode": "PROV-002",
+      "orderDate": "2026-12-03",
+      "currency": "EUR",
+      "status": "RECEIVED",
+      "lines": [
+        {
+          "lineNumber": 1,
+          "itemCode": "PALET-EUR-STD",
+          "description": "Lote embalaje técnico y paletización reforzada",
+          "orderedQty": 40,
+          "unitPrice": 58,
+          "taxCode": "IVA21",
+          "expenseAccount": "602000",
+          "dimensionCode": "CC-LOG"
+        }
+      ]
+    },
+    {
+      "poNumber": "PO-2026-0893",
+      "company": "SOC01",
+      "site": "MAD01",
+      "supplierCode": "PROV-003",
+      "orderDate": "2026-12-05",
+      "currency": "EUR",
+      "status": "PARTIALLY_RECEIVED",
+      "lines": [
+        {
+          "lineNumber": 1,
+          "itemCode": "PLC-MOD-S7",
+          "description": "Módulo de control PLC industrial serie S7",
+          "orderedQty": 4,
+          "unitPrice": 1850,
+          "taxCode": "IVA21",
+          "expenseAccount": "600000",
+          "dimensionCode": "PRJ-2026-A"
+        }
+      ]
+    },
+    {
+      "poNumber": "PO-2026-0894",
+      "company": "SOC01",
+      "site": "MAD01",
+      "supplierCode": "PROV-004",
+      "orderDate": "2026-11-18",
+      "currency": "EUR",
+      "status": "RECEIVED",
+      "lines": [
+        {
+          "lineNumber": 1,
+          "itemCode": "AUD-ERP-SEG",
+          "description": "Auditoría técnica e integración Sage X3 Syracuse",
+          "orderedQty": 1,
+          "unitPrice": 7200,
+          "taxCode": "IVA21",
+          "expenseAccount": "623000",
+          "dimensionCode": "CC-IT"
+        }
+      ]
+    }
+  ],
+  "goodsReceipts": [
+    {
+      "receiptNumber": "REC-2026-1101",
+      "poNumber": "PO-2026-0891",
+      "company": "SOC01",
+      "site": "MAD01",
+      "receiptDate": "2026-12-04",
+      "status": "VALIDATED",
+      "lines": [
+        {
+          "poLineNumber": 1,
+          "itemCode": "VALV-INOX-50",
+          "receivedQty": 10
+        }
+      ]
+    },
+    {
+      "receiptNumber": "REC-2026-1102",
+      "poNumber": "PO-2026-0892",
+      "company": "SOC01",
+      "site": "MAD01",
+      "receiptDate": "2026-12-06",
+      "status": "VALIDATED",
+      "lines": [
+        {
+          "poLineNumber": 1,
+          "itemCode": "PALET-EUR-STD",
+          "receivedQty": 40
+        }
+      ]
+    },
+    {
+      "receiptNumber": "REC-2026-1103",
+      "poNumber": "PO-2026-0893",
+      "company": "SOC01",
+      "site": "MAD01",
+      "receiptDate": "2026-12-09",
+      "status": "VALIDATED",
+      "lines": [
+        {
+          "poLineNumber": 1,
+          "itemCode": "PLC-MOD-S7",
+          "receivedQty": 3
+        }
+      ]
+    },
+    {
+      "receiptNumber": "REC-2026-1104",
+      "poNumber": "PO-2026-0894",
+      "company": "SOC01",
+      "site": "MAD01",
+      "receiptDate": "2026-11-26",
+      "status": "VALIDATED",
+      "lines": [
+        {
+          "poLineNumber": 1,
+          "itemCode": "AUD-ERP-SEG",
+          "receivedQty": 1
+        }
+      ]
+    }
+  ],
+  "openItems": [
+    {
+      "openItemId": "OI-2026-501",
+      "company": "SOC01",
+      "site": "MAD01",
+      "partyType": "CUSTOMER",
+      "partyCode": "CLI-104",
+      "partyName": "Distribuciones Automotrices Sur S.A.",
+      "documentNumber": "FV-2026-0982",
+      "dueDate": "2026-12-12",
+      "currency": "EUR",
+      "openAmount": 4840,
+      "settledAmount": 0,
+      "status": "OPEN"
+    },
+    {
+      "openItemId": "OI-2026-502",
+      "company": "SOC01",
+      "site": "MAD01",
+      "partyType": "SUPPLIER",
+      "partyCode": "PROV-001",
+      "partyName": "Componentes Mecánicos del Norte S.L.",
+      "documentNumber": "FAC-2026-0118",
+      "dueDate": "2026-12-14",
+      "currency": "EUR",
+      "openAmount": 3120.5,
+      "settledAmount": 0,
+      "status": "OPEN"
+    },
+    {
+      "openItemId": "OI-2026-503",
+      "company": "SOC01",
+      "site": "MAD01",
+      "partyType": "CUSTOMER",
+      "partyCode": "CLI-209",
+      "partyName": "Ingeniería Ferroviaria Centro S.L.",
+      "documentNumber": "FV-2026-0995",
+      "dueDate": "2026-12-15",
+      "currency": "EUR",
+      "openAmount": 6250,
+      "settledAmount": 0,
+      "status": "OPEN"
+    }
+  ],
+  "bankTransactions": [
+    {
+      "bankTxId": "BTX-2026-901",
+      "statementId": "EXT-2026-12-BBVA",
+      "company": "SOC01",
+      "site": "MAD01",
+      "bankAccountCode": "572001",
+      "valueDate": "2026-12-12",
+      "bookingDate": "2026-12-12",
+      "reference": "TRANSF RECIBIDA FV-2026-0982 DISTRIBUCIONES SUR",
+      "counterpartyName": "Distribuciones Automotrices Sur S.A.",
+      "amount": 4840,
+      "currency": "EUR",
+      "status": "UNMATCHED"
+    },
+    {
+      "bankTxId": "BTX-2026-902",
+      "statementId": "EXT-2026-12-BBVA",
+      "company": "SOC01",
+      "site": "MAD01",
+      "bankAccountCode": "572001",
+      "valueDate": "2026-12-14",
+      "bookingDate": "2026-12-14",
+      "reference": "COBRO SEPA FV-2026-0995 MENOS COMISION BANCARIA",
+      "counterpartyName": "Ingeniería Ferroviaria Centro S.L.",
+      "amount": 6238.5,
+      "currency": "EUR",
+      "status": "UNMATCHED"
+    },
+    {
+      "bankTxId": "BTX-2026-903",
+      "statementId": "EXT-2026-12-BBVA",
+      "company": "SOC01",
+      "site": "MAD01",
+      "bankAccountCode": "572001",
+      "valueDate": "2026-12-15",
+      "bookingDate": "2026-12-15",
+      "reference": "CARGO NO IDENTIFICADO REF-EXT-88412",
+      "counterpartyName": "Operador Desconocido Europa GmbH",
+      "amount": -1950,
+      "currency": "EUR",
+      "status": "UNMATCHED"
+    }
+  ],
+  "accruals": [
+    {
+      "accrualId": "ACR-2026-01",
+      "company": "SOC01",
+      "site": "MAD01",
+      "targetPeriod": "2026-12",
+      "category": "DEVENGO_GASTO",
+      "description": "Mantenimiento preventivo robots planta diciembre 2026 (pendiente de factura)",
+      "contractReference": "CTR-MANT-2026-Q4",
+      "totalContractAmount": 9200,
+      "serviceStartDate": "2026-10-01",
+      "serviceEndDate": "2026-12-31",
+      "expenseAccount": "629000",
+      "accrualBalanceAccount": "400900",
+      "dimensionCode": "CC-PROD",
+      "status": "PENDING_CALCULATION"
+    },
+    {
+      "accrualId": "ACR-2026-02",
+      "company": "SOC01",
+      "site": "MAD01",
+      "targetPeriod": "2026-12",
+      "category": "PERIODIFICACION_ANTICIPADA",
+      "description": "Imputación mensual licencia ERP & seguridad anual (dic 2026)",
+      "contractReference": "CTR-LIC-2026-ANUAL",
+      "totalContractAmount": 18250,
+      "serviceStartDate": "2026-01-01",
+      "serviceEndDate": "2026-12-31",
+      "expenseAccount": "629000",
+      "accrualBalanceAccount": "480000",
+      "dimensionCode": "CC-IT",
+      "status": "PENDING_CALCULATION"
+    },
+    {
+      "accrualId": "ACR-2026-03",
+      "company": "SOC01",
+      "site": "MAD01",
+      "targetPeriod": "2026-12",
+      "category": "PROVISION_SUMINISTRO",
+      "description": "Estimación consumo eléctrico línea fundición diciembre 2026",
+      "contractReference": "SUM-ELEC-2026-12",
+      "totalContractAmount": 3840,
+      "serviceStartDate": "2026-12-01",
+      "serviceEndDate": "2026-12-31",
+      "expenseAccount": "628000",
+      "accrualBalanceAccount": "400900",
+      "dimensionCode": "CC-PROD",
+      "status": "PENDING_CALCULATION"
+    }
+  ],
+  "proposals": [],
+  "hitlQueue": [],
+  "auditLog": [
+    {
+      "auditId": "AUD-INIT-0001",
+      "timestamp": "2026-12-15T11:54:59.724Z",
+      "actor": "system.bootstrap",
+      "action": "WORKBENCH_INITIALIZED",
+      "toolName": "system_init",
+      "connectorProtocol": "local_store",
+      "dataSourceMode": "mock",
+      "outcome": "SUCCESS",
+      "summary": "Entorno contable inicializado con catálogos maestros, facturas de proveedores, extracto bancario y devengos de cierre."
+    }
+  ],
+  "idempotencyRegistry": {}
+}
