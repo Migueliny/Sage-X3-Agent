@@ -2,12 +2,14 @@
 
 import { useState } from 'react';
 import { Play, Eye, CheckCircle2, AlertTriangle, Clock } from 'lucide-react';
+import { formatMsg } from '@/lib/i18n';
 import type {
   CatalogBundle,
   JournalProposal,
   PurchaseOrder,
   SupplierInvoice,
 } from '@/lib/types';
+import { useI18n } from './I18nProvider';
 import { formatCurrency, getStatusLabel, getStatusToneClass } from './formatters';
 import ProposalInspector from './ProposalInspector';
 
@@ -30,6 +32,10 @@ export default function AccountsPayableView({
   onRunApWorkflow,
   onNavigateToHitl,
 }: AccountsPayableViewProps) {
+  const { locale, dict } = useI18n();
+  const ap = dict.ap;
+  const common = dict.common;
+
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string>(
     invoices[0]?.invoiceId ?? ''
   );
@@ -50,14 +56,12 @@ export default function AccountsPayableView({
         <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="font-display text-lg font-semibold text-slate-900">
-              Facturas de proveedores y 3-Way Match
+              {ap.title}
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Comprobación automática frente a pedido de compra, albarán de recepción, IBAN del proveedor y tolerancias fiscales.
-            </p>
+            <p className="text-xs text-slate-500 mt-0.5">{ap.subtitle}</p>
           </div>
           <span className="text-xs font-mono tabular-nums text-slate-500">
-            {invoices.length} facturas en bandeja
+            {formatMsg(ap.countLabel, { count: invoices.length })}
           </span>
         </div>
 
@@ -65,12 +69,12 @@ export default function AccountsPayableView({
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                <th className="py-2.5 px-3">Factura</th>
-                <th className="py-2.5 px-3">Proveedor</th>
-                <th className="py-2.5 px-3">Pedido / Fecha</th>
-                <th className="py-2.5 px-3 text-right">Importe bruto</th>
-                <th className="py-2.5 px-3">Estado</th>
-                <th className="py-2.5 px-3 text-right">Acción</th>
+                <th className="py-2.5 px-3">{ap.colInvoice}</th>
+                <th className="py-2.5 px-3">{ap.colSupplier}</th>
+                <th className="py-2.5 px-3">{ap.colPoDate}</th>
+                <th className="py-2.5 px-3 text-right">{ap.colGrossAmount}</th>
+                <th className="py-2.5 px-3">{ap.colStatus}</th>
+                <th className="py-2.5 px-3 text-right">{ap.colAction}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -82,7 +86,9 @@ export default function AccountsPayableView({
                 const StatusIcon =
                   inv.status === 'POSTED'
                     ? CheckCircle2
-                    : inv.status === 'PENDING_APPROVAL' || inv.status === 'REJECTED'
+                    : inv.status === 'PENDING_APPROVAL' ||
+                        inv.status === 'REJECTED' ||
+                        inv.status === 'EXCEPTION_FLAGGED'
                       ? AlertTriangle
                       : Clock;
 
@@ -100,22 +106,28 @@ export default function AccountsPayableView({
                       </div>
                       <div className="text-slate-500 font-mono">
                         {inv.supplierCode}
-                        {supplier?.ibanChangedRecently ? ' · Alerta cambio IBAN' : ''}
+                        {supplier?.ibanChangedRecently ? ` · ${ap.ibanAlert}` : ''}
                       </div>
                     </td>
                     <td className="py-3 px-3 font-mono text-slate-600 whitespace-nowrap">
-                      <div>{inv.poNumber} · {inv.accountingDate}</div>
-                      {po ? <div className="text-[11px] text-slate-400">{po.status}</div> : null}
+                      <div>
+                        {inv.poNumber} · {inv.accountingDate}
+                      </div>
+                      {po ? (
+                        <div className="text-[11px] text-slate-400">
+                          {getStatusLabel(po.status, locale)}
+                        </div>
+                      ) : null}
                     </td>
                     <td className="py-3 px-3 text-right font-mono font-semibold tabular-nums text-slate-900 whitespace-nowrap">
-                      {formatCurrency(inv.grossTotal, inv.currency)}
+                      {formatCurrency(inv.grossTotal, inv.currency, locale)}
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap">
                       <span
                         className={`inline-flex items-center gap-1.5 font-medium ${getStatusToneClass(inv.status)}`}
                       >
                         <StatusIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        {getStatusLabel(inv.status)}
+                        {getStatusLabel(inv.status, locale)}
                       </span>
                     </td>
                     <td className="py-3 px-3 text-right whitespace-nowrap">
@@ -124,10 +136,10 @@ export default function AccountsPayableView({
                           type="button"
                           onClick={() => setSelectedInvoiceId(inv.invoiceId)}
                           className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1"
-                          aria-label={`Ver detalle ${inv.invoiceNumber}`}
+                          aria-label={formatMsg(ap.viewDetailAria, { ref: inv.invoiceNumber })}
                         >
                           <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                          Detalle
+                          {common.detail}
                         </button>
                         {inv.status === 'PENDING_APPROVAL' ? (
                           <button
@@ -135,7 +147,7 @@ export default function AccountsPayableView({
                             onClick={onNavigateToHitl}
                             className="px-2.5 py-1.5 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-300 hover:bg-amber-100 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                           >
-                            Ver en HITL
+                            {common.viewInHitl}
                           </button>
                         ) : (
                           <button
@@ -149,10 +161,12 @@ export default function AccountsPayableView({
                           >
                             <Play className="w-3.5 h-3.5" aria-hidden="true" />
                             {isRunning
-                              ? 'Procesando...'
+                              ? common.processing
                               : inv.status === 'POSTED'
-                                ? 'Contabilizada'
-                                : 'Ejecutar flujo'}
+                                ? common.posted
+                                : inv.status === 'REJECTED' || inv.status === 'EXCEPTION_FLAGGED'
+                                  ? ap.reprocessWorkflow
+                                  : ap.runWorkflow}
                           </button>
                         )}
                       </div>
@@ -169,13 +183,13 @@ export default function AccountsPayableView({
         proposal={selectedProposal}
         emptyTitle={
           selectedInvoice
-            ? `Factura ${selectedInvoice.invoiceNumber} pendiente de ejecución`
-            : 'Selecciona una factura'
+            ? formatMsg(ap.emptyTitlePending, { ref: selectedInvoice.invoiceNumber })
+            : ap.emptyTitleNone
         }
         emptyDescription={
           selectedInvoice
-            ? `Pulsa "Ejecutar flujo" en ${selectedInvoice.invoiceNumber} para consultar catálogos en Sage X3, calcular el 3-Way Match y simular o escalar el asiento.`
-            : 'Selecciona una factura para inspeccionar su trazabilidad.'
+            ? formatMsg(ap.emptyDescPending, { ref: selectedInvoice.invoiceNumber })
+            : ap.emptyDescNone
         }
         onNavigateToHitl={onNavigateToHitl}
       />

@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { Server, Terminal, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { formatMsg } from '@/lib/i18n';
 import type { AuditLogEntry, SageX3ConfigStatus } from '@/lib/types';
+import { useI18n } from './I18nProvider';
 import { formatDateTime } from './formatters';
 
 interface AuditAndMcpViewProps {
@@ -25,6 +27,9 @@ export default function AuditAndMcpView({
   sageX3Status,
   onRefreshState,
 }: AuditAndMcpViewProps) {
+  const { locale, dict } = useI18n();
+  const auditCopy = dict.audit;
+
   const [selectedTool, setSelectedTool] = useState<string>('get_catalogs');
   const [argsJson, setArgsJson] = useState<string>(MCP_PRESETS.get_catalogs);
   const [mcpResponse, setMcpResponse] = useState<string>('');
@@ -37,7 +42,10 @@ export default function AuditAndMcpView({
       const parsedArgs = JSON.parse(argsJson || '{}');
       const res = await fetch('/api/mcp', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-locale': locale,
+        },
         body: JSON.stringify({
           jsonrpc: '2.0',
           id: `ui-mcp-${Date.now()}`,
@@ -45,6 +53,7 @@ export default function AuditAndMcpView({
           params: {
             name: selectedTool,
             arguments: parsedArgs,
+            locale,
           },
         }),
       });
@@ -54,7 +63,7 @@ export default function AuditAndMcpView({
     } catch (err) {
       setMcpResponse(
         JSON.stringify(
-          { error: err instanceof Error ? err.message : 'JSON inválido en argumentos' },
+          { error: err instanceof Error ? err.message : auditCopy.invalidJsonError },
           null,
           2
         )
@@ -73,16 +82,20 @@ export default function AuditAndMcpView({
             <Server className="w-5 h-5 text-slate-700" aria-hidden="true" />
             <div>
               <h2 className="font-display text-lg font-semibold text-slate-900">
-                Conectores Sage X3 y Modo Dual ({sageX3Status.dataSourceMode.toUpperCase()})
+                {auditCopy.connectorsTitle} ({sageX3Status.dataSourceMode.toUpperCase()})
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Sociedad {sageX3Status.company} · Sitio {sageX3Status.site} · Divisa {sageX3Status.currency} · Umbral automático {sageX3Status.autoApproveLimit} {sageX3Status.currency}
+                {auditCopy.companyLabel} {sageX3Status.company} · {auditCopy.siteLabel}{' '}
+                {sageX3Status.site} · {auditCopy.currencyLabel} {sageX3Status.currency} ·{' '}
+                {auditCopy.autoLimitLabel} {sageX3Status.autoApproveLimit} {sageX3Status.currency}
               </p>
             </div>
           </div>
 
           <div className="text-xs font-mono text-slate-700">
-            Protocolo activo: <span className="font-semibold">{sageX3Status.primaryProtocol.toUpperCase()}</span> · Auth:{' '}
+            {auditCopy.activeProtocol}:{' '}
+            <span className="font-semibold">{sageX3Status.primaryProtocol.toUpperCase()}</span> ·{' '}
+            {auditCopy.authLabel}:{' '}
             <span className="font-semibold">{sageX3Status.authMode.toUpperCase()}</span>
           </div>
         </div>
@@ -91,7 +104,12 @@ export default function AuditAndMcpView({
           <div className="px-6 py-3 bg-slate-50 border-b border-slate-200 text-xs text-slate-700 flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
             <p>
-              Operando en modo <span className="font-mono font-semibold">DATA_SOURCE_MODE=mock</span> con datos contables de prueba. Para conectar con tu instancia real de Sage X3, sustituye las variables marcadas en <span className="font-mono">.env.local</span> siguiendo la tabla del <span className="font-mono">README.md</span>.
+              {auditCopy.mockNoticePrefix}{' '}
+              <span className="font-mono font-semibold">DATA_SOURCE_MODE=mock</span>{' '}
+              {auditCopy.mockNoticeMiddle}{' '}
+              <span className="font-mono">.env.local</span> {auditCopy.mockNoticeIn}{' '}
+              <span className="font-mono">README.md</span>
+              {auditCopy.mockNoticeFollowing}
             </p>
           </div>
         ) : null}
@@ -100,10 +118,10 @@ export default function AuditAndMcpView({
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                <th className="py-2.5 px-4">Conector</th>
-                <th className="py-2.5 px-4">Endpoint configurado</th>
-                <th className="py-2.5 px-4">Uso operativo</th>
-                <th className="py-2.5 px-4">Estado</th>
+                <th className="py-2.5 px-4">{auditCopy.colConnector}</th>
+                <th className="py-2.5 px-4">{auditCopy.colEndpoint}</th>
+                <th className="py-2.5 px-4">{auditCopy.colUsage}</th>
+                <th className="py-2.5 px-4">{auditCopy.colStatus}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -120,12 +138,12 @@ export default function AuditAndMcpView({
                     {proto.configured ? (
                       <span className="inline-flex items-center gap-1.5 text-emerald-700 font-medium">
                         <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                        Configurado
+                        {auditCopy.statusConfigured}
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1.5 text-amber-700 font-medium">
                         <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
-                        Pendiente URL real (modo mock)
+                        {auditCopy.statusPendingMock}
                       </span>
                     )}
                   </td>
@@ -143,11 +161,9 @@ export default function AuditAndMcpView({
             <Terminal className="w-5 h-5 text-slate-700" aria-hidden="true" />
             <div>
               <h3 className="font-display text-base font-semibold text-slate-900">
-                Inspector de Servidor MCP (JSON-RPC 2.0 · /api/mcp)
+                {auditCopy.mcpTitle}
               </h3>
-              <p className="text-xs text-slate-500">
-                Ejecuta directamente las herramientas MCP tipadas registradas en el Tool Gateway.
-              </p>
+              <p className="text-xs text-slate-500">{auditCopy.mcpSubtitle}</p>
             </div>
           </div>
 
@@ -157,7 +173,7 @@ export default function AuditAndMcpView({
             onClick={handleInvokeMcp}
             className="px-4 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            {mcpLoading ? 'Invocando...' : 'Invocar herramienta MCP'}
+            {mcpLoading ? auditCopy.invoking : auditCopy.invokeBtn}
           </button>
         </div>
 
@@ -165,7 +181,7 @@ export default function AuditAndMcpView({
           <div className="space-y-3">
             <div>
               <label htmlFor="mcp-tool-select" className="block text-xs font-medium text-slate-700 mb-1">
-                Herramienta MCP
+                {auditCopy.mcpToolLabel}
               </label>
               <select
                 id="mcp-tool-select"
@@ -187,7 +203,7 @@ export default function AuditAndMcpView({
 
             <div>
               <label htmlFor="mcp-args-json" className="block text-xs font-medium text-slate-700 mb-1">
-                Argumentos JSON
+                {auditCopy.mcpArgsLabel}
               </label>
               <textarea
                 id="mcp-args-json"
@@ -201,10 +217,10 @@ export default function AuditAndMcpView({
 
           <div>
             <div className="text-xs font-medium text-slate-700 mb-1">
-              Respuesta JSON-RPC 2.0 del Tool Gateway
+              {auditCopy.mcpResponseLabel}
             </div>
             <pre className="h-[212px] overflow-auto p-3 text-xs font-mono bg-slate-900 text-slate-100 rounded-md border border-slate-800">
-              {mcpResponse || '// Selecciona una herramienta y pulsa "Invocar herramienta MCP" para inspeccionar la respuesta.'}
+              {mcpResponse || auditCopy.mcpPlaceholder}
             </pre>
           </div>
         </div>
@@ -215,14 +231,12 @@ export default function AuditAndMcpView({
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
           <div>
             <h3 className="font-display text-base font-semibold text-slate-900">
-              Bitácora inmutable de auditoría
+              {auditCopy.auditTitle}
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Registro cronológico de consultas MCP, validaciones, claves de idempotencia y decisiones HITL.
-            </p>
+            <p className="text-xs text-slate-500 mt-0.5">{auditCopy.auditSubtitle}</p>
           </div>
           <span className="text-xs font-mono tabular-nums text-slate-500">
-            {auditLog.length} eventos
+            {formatMsg(auditCopy.eventsCount, { count: auditLog.length })}
           </span>
         </div>
 
@@ -230,12 +244,12 @@ export default function AuditAndMcpView({
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                <th className="py-2.5 px-4">Fecha/Hora</th>
-                <th className="py-2.5 px-4">Herramienta / Acción</th>
-                <th className="py-2.5 px-4">Actor</th>
-                <th className="py-2.5 px-4">Idempotencia / Doc</th>
-                <th className="py-2.5 px-4">Resultado</th>
-                <th className="py-2.5 px-4">Resumen</th>
+                <th className="py-2.5 px-4">{auditCopy.colTimestamp}</th>
+                <th className="py-2.5 px-4">{auditCopy.colToolAction}</th>
+                <th className="py-2.5 px-4">{auditCopy.colActor}</th>
+                <th className="py-2.5 px-4">{auditCopy.colIdempotencyDoc}</th>
+                <th className="py-2.5 px-4">{auditCopy.colOutcome}</th>
+                <th className="py-2.5 px-4">{auditCopy.colSummary}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -246,10 +260,17 @@ export default function AuditAndMcpView({
                     : entry.outcome === 'ESCALATED'
                       ? 'text-amber-700'
                       : 'text-red-700';
+                const localizedSummary =
+                  entry.auditId === 'AUD-INIT-0001'
+                    ? locale === 'en'
+                      ? 'Accounting workbench initialized with master catalogs, supplier invoices, bank statement, and period-close accruals.'
+                      : 'Entorno contable inicializado con catálogos maestros, facturas de proveedores, extracto bancario y devengos de cierre.'
+                    : entry.summary;
+
                 return (
                   <tr key={entry.auditId} className="hover:bg-slate-50">
                     <td className="py-2.5 px-4 font-mono tabular-nums text-slate-500 whitespace-nowrap">
-                      {formatDateTime(entry.timestamp)}
+                      {formatDateTime(entry.timestamp, locale)}
                     </td>
                     <td className="py-2.5 px-4 font-mono whitespace-nowrap">
                       <div className="font-semibold text-slate-900">{entry.toolName}</div>
@@ -262,9 +283,9 @@ export default function AuditAndMcpView({
                       {entry.sourceDocumentRef || entry.idempotencyKey || '—'}
                     </td>
                     <td className={`py-2.5 px-4 font-semibold whitespace-nowrap ${outcomeTone}`}>
-                      {entry.outcome}
+                      {auditCopy.outcomeLabels[entry.outcome]}
                     </td>
-                    <td className="py-2.5 px-4 text-slate-700 max-w-md">{entry.summary}</td>
+                    <td className="py-2.5 px-4 text-slate-700 max-w-md">{localizedSummary}</td>
                   </tr>
                 );
               })}

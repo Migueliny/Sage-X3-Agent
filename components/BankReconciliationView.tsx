@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { Play, Eye, CheckCircle2, AlertTriangle, Clock } from 'lucide-react';
+import { formatMsg } from '@/lib/i18n';
 import type { BankTransaction, JournalProposal, OpenItem } from '@/lib/types';
+import { useI18n } from './I18nProvider';
 import { formatCurrency, getStatusLabel, getStatusToneClass } from './formatters';
 import ProposalInspector from './ProposalInspector';
 
@@ -23,6 +25,10 @@ export default function BankReconciliationView({
   onRunBankWorkflow,
   onNavigateToHitl,
 }: BankReconciliationViewProps) {
+  const { locale, dict } = useI18n();
+  const bank = dict.bank;
+  const common = dict.common;
+
   const [selectedTxId, setSelectedTxId] = useState<string>(
     bankTransactions[0]?.bankTxId ?? ''
   );
@@ -42,14 +48,12 @@ export default function BankReconciliationView({
           <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
             <div>
               <h2 className="font-display text-lg font-semibold text-slate-900">
-                Extracto bancario (572001 · BBVA)
+                {bank.title}
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Emparejamiento contra partidas abiertas de subledger, detección de comisiones y escalado de partidas no identificadas.
-              </p>
+              <p className="text-xs text-slate-500 mt-0.5">{bank.subtitle}</p>
             </div>
-            <span className="text-xs font-mono tabular-nums text-slate-500">
-              {bankTransactions.length} apuntes
+            <span className="text-xs font-mono tabular-nums text-slate-500 whitespace-nowrap">
+              {formatMsg(bank.entriesCount, { count: bankTransactions.length })}
             </span>
           </div>
 
@@ -57,11 +61,11 @@ export default function BankReconciliationView({
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                  <th className="py-2.5 px-4">Fecha / Ref.</th>
-                  <th className="py-2.5 px-4">Contraparte y concepto</th>
-                  <th className="py-2.5 px-4 text-right">Importe</th>
-                  <th className="py-2.5 px-4">Estado</th>
-                  <th className="py-2.5 px-4 text-right">Acción</th>
+                  <th className="py-2.5 px-3">{bank.colDateRef}</th>
+                  <th className="py-2.5 px-3">{bank.colCounterparty}</th>
+                  <th className="py-2.5 px-3 text-right">{bank.colAmount}</th>
+                  <th className="py-2.5 px-3">{bank.colStatus}</th>
+                  <th className="py-2.5 px-3 text-right">{bank.colAction}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -80,25 +84,25 @@ export default function BankReconciliationView({
                       key={tx.bankTxId}
                       className={`transition-colors ${isSelected ? 'bg-blue-50/50' : 'hover:bg-slate-50'}`}
                     >
-                      <td className="py-3 px-4 font-mono whitespace-nowrap">
+                      <td className="py-3 px-3 font-mono whitespace-nowrap">
                         <div className="font-semibold text-slate-900">{tx.bankTxId}</div>
                         <div className="text-slate-500">{tx.bookingDate}</div>
                       </td>
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-3">
                         <div className="font-medium text-slate-900">{tx.counterpartyName}</div>
-                        <div className="text-slate-500 truncate max-w-[260px]">{tx.reference}</div>
+                        <div className="text-slate-500 truncate max-w-[240px]">{tx.reference}</div>
                       </td>
                       <td
-                        className={`py-3 px-4 text-right font-mono font-semibold tabular-nums whitespace-nowrap ${tx.amount >= 0 ? 'text-emerald-700' : 'text-slate-900'}`}
+                        className={`py-3 px-3 text-right font-mono font-semibold tabular-nums whitespace-nowrap ${tx.amount >= 0 ? 'text-emerald-700' : 'text-slate-900'}`}
                       >
-                        {formatCurrency(tx.amount, tx.currency)}
+                        {formatCurrency(tx.amount, tx.currency, locale)}
                       </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="py-3 px-3 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center gap-1.5 font-medium ${getStatusToneClass(tx.status)}`}
                         >
                           <StatusIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                          {getStatusLabel(tx.status)}
+                          {getStatusLabel(tx.status, locale)}
                         </span>
                       </td>
                       <td className="py-3 px-3 text-right whitespace-nowrap">
@@ -107,10 +111,10 @@ export default function BankReconciliationView({
                             type="button"
                             onClick={() => setSelectedTxId(tx.bankTxId)}
                             className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1"
-                            aria-label={`Ver detalle ${tx.bankTxId}`}
+                            aria-label={formatMsg(bank.viewDetailAria, { ref: tx.bankTxId })}
                           >
                             <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                            Detalle
+                            {common.detail}
                           </button>
                           {tx.status === 'PENDING_APPROVAL' ? (
                             <button
@@ -118,7 +122,7 @@ export default function BankReconciliationView({
                               onClick={onNavigateToHitl}
                               className="px-2.5 py-1.5 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-300 hover:bg-amber-100 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                             >
-                              Ver en HITL
+                              {common.viewInHitl}
                             </button>
                           ) : (
                             <button
@@ -132,10 +136,12 @@ export default function BankReconciliationView({
                             >
                               <Play className="w-3.5 h-3.5" aria-hidden="true" />
                               {isRunning
-                                ? 'Conciliando...'
+                                ? bank.reconciling
                                 : tx.status === 'RECONCILED'
-                                  ? 'Conciliado'
-                                  : 'Conciliar'}
+                                  ? common.reconciled
+                                  : tx.status === 'EXCEPTION_FLAGGED'
+                                    ? bank.reprocess
+                                    : bank.reconcile}
                             </button>
                           )}
                         </div>
@@ -152,10 +158,10 @@ export default function BankReconciliationView({
         <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200">
             <h3 className="font-display text-base font-semibold text-slate-900">
-              Partidas abiertas (Subledger)
+              {bank.openItemsTitle}
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Efectos vivos consultados vía <span className="font-mono">get_open_items</span>.
+              {bank.openItemsSubtitlePrefix} <span className="font-mono">get_open_items</span>.
             </p>
           </div>
           <div className="divide-y divide-slate-100">
@@ -163,17 +169,20 @@ export default function BankReconciliationView({
               <div key={oi.openItemId} className="px-5 py-3 text-xs flex items-center justify-between gap-3">
                 <div>
                   <div className="font-mono font-semibold text-slate-900">
-                    {oi.documentNumber} · {oi.partyType === 'CUSTOMER' ? 'Cobro' : 'Pago'}
+                    {oi.documentNumber} ·{' '}
+                    {oi.partyType === 'CUSTOMER' ? bank.customerInflow : bank.supplierOutflow}
                   </div>
                   <div className="text-slate-600 mt-0.5">{oi.partyName}</div>
-                  <div className="text-slate-400 font-mono mt-0.5">Vto. {oi.dueDate}</div>
+                  <div className="text-slate-400 font-mono mt-0.5">
+                    {bank.duePrefix} {oi.dueDate}
+                  </div>
                 </div>
                 <div className="text-right shrink-0">
                   <div className="font-mono font-semibold tabular-nums text-slate-900">
-                    {formatCurrency(oi.openAmount, oi.currency)}
+                    {formatCurrency(oi.openAmount, oi.currency, locale)}
                   </div>
                   <div className={`font-medium mt-0.5 ${getStatusToneClass(oi.status)}`}>
-                    {getStatusLabel(oi.status)}
+                    {getStatusLabel(oi.status, locale)}
                   </div>
                 </div>
               </div>
@@ -186,10 +195,10 @@ export default function BankReconciliationView({
         proposal={selectedProposal}
         emptyTitle={
           selectedTx
-            ? `Movimiento ${selectedTx.bankTxId} listo para conciliación`
-            : 'Selecciona un movimiento bancario'
+            ? formatMsg(bank.emptyTitleReady, { ref: selectedTx.bankTxId })
+            : bank.emptyTitleNone
         }
-        emptyDescription="Pulsa 'Conciliar' para contrastar el extracto bancario contra las partidas abiertas de Sage X3 y generar el asiento correspondiente."
+        emptyDescription={bank.emptyDesc}
         onNavigateToHitl={onNavigateToHitl}
       />
     </div>

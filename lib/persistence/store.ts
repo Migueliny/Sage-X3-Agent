@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import type { Locale } from '../i18n';
 import {
   getMockAccrualItems,
   getMockBankTransactions,
@@ -16,7 +17,7 @@ const STATE_FILE = path.join(DATA_DIR, 'erp-workbench-state.json');
 let memoryFallbackState: WorkbenchState | null = null;
 let writeQueue: Promise<unknown> = Promise.resolve();
 
-export function createInitialWorkbenchState(): WorkbenchState {
+export function createInitialWorkbenchState(locale: Locale = 'es'): WorkbenchState {
   const now = new Date().toISOString();
   const initialAudit: AuditLogEntry = {
     auditId: 'AUD-INIT-0001',
@@ -28,7 +29,9 @@ export function createInitialWorkbenchState(): WorkbenchState {
     dataSourceMode: process.env.DATA_SOURCE_MODE === 'sage_x3' ? 'sage_x3' : 'mock',
     outcome: 'SUCCESS',
     summary:
-      'Entorno contable inicializado con catálogos maestros, facturas de proveedores, extracto bancario y devengos de cierre.',
+      locale === 'en'
+        ? 'Accounting workbench initialized with master catalogs, supplier invoices, bank statement, and period-close accruals.'
+        : 'Entorno contable inicializado con catálogos maestros, facturas de proveedores, extracto bancario y devengos de cierre.',
   };
 
   return {
@@ -89,9 +92,9 @@ export async function mutateWorkbenchState<T>(
   return run;
 }
 
-export async function resetWorkbenchState(): Promise<WorkbenchState> {
+export async function resetWorkbenchState(locale: Locale = 'es'): Promise<WorkbenchState> {
   return mutateWorkbenchState((state) => {
-    const fresh = createInitialWorkbenchState();
+    const fresh = createInitialWorkbenchState(locale);
     Object.assign(state, fresh);
     return state;
   });

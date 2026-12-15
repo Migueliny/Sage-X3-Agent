@@ -1,3 +1,4 @@
+import type { Locale } from './i18n';
 import type {
   AccrualItem,
   BankTransaction,
@@ -9,52 +10,53 @@ import type {
   SupplierInvoice,
 } from './types';
 
-export function getMockCatalogs(): CatalogBundle {
+export function getMockCatalogs(locale: Locale = 'es'): CatalogBundle {
+  const isEn = locale === 'en';
   return {
     companySite: {
       company: 'SOC01',
       companyName: 'Iberia Industrial S.A.',
       site: 'MAD01',
-      siteName: 'Madrid Planta Central',
+      siteName: isEn ? 'Madrid Central Plant' : 'Madrid Planta Central',
       currency: 'EUR',
       decimalPrecision: 2,
     },
     chartOfAccounts: [
-      { code: '400000', name: 'Proveedores (EUR)', type: 'LIABILITY', active: true, restricted: false, requiresAnalytics: false },
-      { code: '400900', name: 'Proveedores, facturas pendientes de recibir', type: 'LIABILITY', active: true, restricted: true, requiresAnalytics: false },
-      { code: '410000', name: 'Acreedores por prestaciones de servicios', type: 'LIABILITY', active: true, restricted: false, requiresAnalytics: false },
-      { code: '430000', name: 'Clientes (EUR)', type: 'ASSET', active: true, restricted: false, requiresAnalytics: false },
-      { code: '472021', name: 'Hacienda Pública, IVA soportado 21%', type: 'TAX', active: true, restricted: false, requiresAnalytics: false },
-      { code: '472010', name: 'Hacienda Pública, IVA soportado 10%', type: 'TAX', active: true, restricted: false, requiresAnalytics: false },
-      { code: '477021', name: 'Hacienda Pública, IVA repercutido 21%', type: 'TAX', active: true, restricted: false, requiresAnalytics: false },
-      { code: '480000', name: 'Gastos anticipados', type: 'ASSET', active: true, restricted: true, requiresAnalytics: false },
-      { code: '572001', name: 'Bancos e instituciones de crédito c/c BBVA', type: 'ASSET', active: true, restricted: false, requiresAnalytics: false },
-      { code: '555000', name: 'Partidas pendientes de aplicación bancaria', type: 'ASSET', active: true, restricted: true, requiresAnalytics: false },
-      { code: '600000', name: 'Compras de mercaderías', type: 'EXPENSE', active: true, restricted: false, requiresAnalytics: true },
-      { code: '602000', name: 'Compras de otros aprovisionamientos', type: 'EXPENSE', active: true, restricted: false, requiresAnalytics: true },
-      { code: '621000', name: 'Arrendamientos y cánones', type: 'EXPENSE', active: true, restricted: false, requiresAnalytics: true },
-      { code: '623000', name: 'Servicios de profesionales independientes', type: 'EXPENSE', active: true, restricted: false, requiresAnalytics: true },
-      { code: '626000', name: 'Servicios bancarios y similares', type: 'EXPENSE', active: true, restricted: false, requiresAnalytics: true },
-      { code: '628000', name: 'Suministros industriales y energía', type: 'EXPENSE', active: true, restricted: false, requiresAnalytics: true },
-      { code: '629000', name: 'Otros servicios y devengos de cierre', type: 'EXPENSE', active: true, restricted: true, requiresAnalytics: true },
-      { code: '681000', name: 'Amortización del inmovilizado material', type: 'EXPENSE', active: true, restricted: true, requiresAnalytics: true },
+      { code: '400000', name: isEn ? 'Accounts Payable - Suppliers (EUR)' : 'Proveedores (EUR)', type: 'LIABILITY', active: true, restricted: false, requiresAnalytics: false },
+      { code: '400900', name: isEn ? 'Suppliers - Unbilled Goods/Services Received' : 'Proveedores, facturas pendientes de recibir', type: 'LIABILITY', active: true, restricted: true, requiresAnalytics: false },
+      { code: '410000', name: isEn ? 'Trade Creditors - Services' : 'Acreedores por prestaciones de servicios', type: 'LIABILITY', active: true, restricted: false, requiresAnalytics: false },
+      { code: '430000', name: isEn ? 'Accounts Receivable - Customers (EUR)' : 'Clientes (EUR)', type: 'ASSET', active: true, restricted: false, requiresAnalytics: false },
+      { code: '472021', name: isEn ? 'Input VAT 21%' : 'Hacienda Pública, IVA soportado 21%', type: 'TAX', active: true, restricted: false, requiresAnalytics: false },
+      { code: '472010', name: isEn ? 'Input VAT 10%' : 'Hacienda Pública, IVA soportado 10%', type: 'TAX', active: true, restricted: false, requiresAnalytics: false },
+      { code: '477021', name: isEn ? 'Output VAT 21%' : 'Hacienda Pública, IVA repercutido 21%', type: 'TAX', active: true, restricted: false, requiresAnalytics: false },
+      { code: '480000', name: isEn ? 'Prepaid Expenses' : 'Gastos anticipados', type: 'ASSET', active: true, restricted: true, requiresAnalytics: false },
+      { code: '572001', name: isEn ? 'Bank Checking Account BBVA' : 'Bancos e instituciones de crédito c/c BBVA', type: 'ASSET', active: true, restricted: false, requiresAnalytics: false },
+      { code: '555000', name: isEn ? 'Bank Suspense / Unapplied Items' : 'Partidas pendientes de aplicación bancaria', type: 'ASSET', active: true, restricted: true, requiresAnalytics: false },
+      { code: '600000', name: isEn ? 'Merchandise & Component Purchases' : 'Compras de mercaderías', type: 'EXPENSE', active: true, restricted: false, requiresAnalytics: true },
+      { code: '602000', name: isEn ? 'Packaging & Other Supplies Purchases' : 'Compras de otros aprovisionamientos', type: 'EXPENSE', active: true, restricted: false, requiresAnalytics: true },
+      { code: '621000', name: isEn ? 'Leases & Royalties' : 'Arrendamientos y cánones', type: 'EXPENSE', active: true, restricted: false, requiresAnalytics: true },
+      { code: '623000', name: isEn ? 'Independent Professional Services' : 'Servicios de profesionales independientes', type: 'EXPENSE', active: true, restricted: false, requiresAnalytics: true },
+      { code: '626000', name: isEn ? 'Bank Charges & Fees' : 'Servicios bancarios y similares', type: 'EXPENSE', active: true, restricted: false, requiresAnalytics: true },
+      { code: '628000', name: isEn ? 'Industrial Utilities & Energy' : 'Suministros industriales y energía', type: 'EXPENSE', active: true, restricted: false, requiresAnalytics: true },
+      { code: '629000', name: isEn ? 'Other Services & Closing Accruals' : 'Otros servicios y devengos de cierre', type: 'EXPENSE', active: true, restricted: true, requiresAnalytics: true },
+      { code: '681000', name: isEn ? 'Depreciation of Property, Plant & Equipment' : 'Amortización del inmovilizado material', type: 'EXPENSE', active: true, restricted: true, requiresAnalytics: true },
     ],
     taxCodes: [
-      { code: 'IVA21', description: 'IVA Soportado General 21%', ratePct: 21, deductiblePct: 100, inputAccount: '472021', outputAccount: '477021', active: true },
-      { code: 'IVA10', description: 'IVA Soportado Reducido 10%', ratePct: 10, deductiblePct: 100, inputAccount: '472010', outputAccount: '477021', active: true },
-      { code: 'IVA00', description: 'Operación Sujeta Exenta / Tipo 0%', ratePct: 0, deductiblePct: 100, inputAccount: '472021', outputAccount: '477021', active: true },
+      { code: 'IVA21', description: isEn ? 'Standard Input VAT 21%' : 'IVA Soportado General 21%', ratePct: 21, deductiblePct: 100, inputAccount: '472021', outputAccount: '477021', active: true },
+      { code: 'IVA10', description: isEn ? 'Reduced Input VAT 10%' : 'IVA Soportado Reducido 10%', ratePct: 10, deductiblePct: 100, inputAccount: '472010', outputAccount: '477021', active: true },
+      { code: 'IVA00', description: isEn ? 'Zero-Rated / Tax Exempt' : 'Operación Sujeta Exenta / Tipo 0%', ratePct: 0, deductiblePct: 100, inputAccount: '472021', outputAccount: '477021', active: true },
     ],
     analyticalDimensions: [
-      { axis: 'CCE', code: 'CC-PROD', name: 'Producción Planta Madrid', active: true },
-      { axis: 'CCE', code: 'CC-LOG', name: 'Logística y Almacén', active: true },
-      { axis: 'CCE', code: 'CC-ADM', name: 'Administración y Finanzas', active: true },
-      { axis: 'CCE', code: 'CC-IT', name: 'Sistemas e Infraestructura', active: true },
-      { axis: 'PRJ', code: 'PRJ-2026-A', name: 'Modernización Línea 4', active: true },
+      { axis: 'CCE', code: 'CC-PROD', name: isEn ? 'Madrid Plant Production' : 'Producción Planta Madrid', active: true },
+      { axis: 'CCE', code: 'CC-LOG', name: isEn ? 'Logistics & Warehouse' : 'Logística y Almacén', active: true },
+      { axis: 'CCE', code: 'CC-ADM', name: isEn ? 'Administration & Finance' : 'Administración y Finanzas', active: true },
+      { axis: 'CCE', code: 'CC-IT', name: isEn ? 'IT Systems & Infrastructure' : 'Sistemas e Infraestructura', active: true },
+      { axis: 'PRJ', code: 'PRJ-2026-A', name: isEn ? 'Line 4 Modernization' : 'Modernización Línea 4', active: true },
     ],
     journalTypes: [
-      { code: 'COMPR', name: 'Diario de Compras Proveedores', module: 'AP' },
-      { code: 'BANCO', name: 'Diario de Tesorería y Bancos', module: 'BANK' },
-      { code: 'CIERR', name: 'Diario de Cierre y Periodificaciones', module: 'GL' },
+      { code: 'COMPR', name: isEn ? 'Supplier Purchases Journal' : 'Diario de Compras Proveedores', module: 'AP' },
+      { code: 'BANCO', name: isEn ? 'Treasury & Bank Journal' : 'Diario de Tesorería y Bancos', module: 'BANK' },
+      { code: 'CIERR', name: isEn ? 'Period Close & Accruals Journal' : 'Diario de Cierre y Periodificaciones', module: 'GL' },
     ],
     suppliers: [
       {
@@ -110,7 +112,8 @@ export function getMockCatalogs(): CatalogBundle {
   };
 }
 
-export function getMockFiscalPeriods(): FiscalPeriod[] {
+export function getMockFiscalPeriods(locale: Locale = 'es'): FiscalPeriod[] {
+  const isEn = locale === 'en';
   return [
     {
       company: 'SOC01',
@@ -120,7 +123,9 @@ export function getMockFiscalPeriods(): FiscalPeriod[] {
       startDate: '2026-10-01',
       endDate: '2026-10-31',
       status: 'CLOSED',
-      note: 'Periodo cerrado definitivamente tras presentación fiscal.',
+      note: isEn
+        ? 'Permanently closed after statutory tax filing.'
+        : 'Periodo cerrado definitivamente tras presentación fiscal.',
     },
     {
       company: 'SOC01',
@@ -130,7 +135,9 @@ export function getMockFiscalPeriods(): FiscalPeriod[] {
       startDate: '2026-11-01',
       endDate: '2026-11-30',
       status: 'PRE_CLOSE',
-      note: 'Ventana de precierre: solo ajustes con aprobación HITL.',
+      note: isEn
+        ? 'Pre-close window: adjustments require HITL approval.'
+        : 'Ventana de precierre: solo ajustes con aprobación HITL.',
     },
     {
       company: 'SOC01',
@@ -140,7 +147,7 @@ export function getMockFiscalPeriods(): FiscalPeriod[] {
       startDate: '2026-12-01',
       endDate: '2026-12-31',
       status: 'OPEN',
-      note: 'Periodo contable en curso.',
+      note: isEn ? 'Active open accounting period.' : 'Periodo contable en curso.',
     },
   ];
 }

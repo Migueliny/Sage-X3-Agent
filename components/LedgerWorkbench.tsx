@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
+import { formatMsg, type Locale } from '@/lib/i18n';
 import type {
   CatalogBundle,
   FiscalPeriod,
@@ -24,7 +25,8 @@ import BankReconciliationView from './BankReconciliationView';
 import ClosingAccrualsView from './ClosingAccrualsView';
 import HitlQueueView from './HitlQueueView';
 import AuditAndMcpView from './AuditAndMcpView';
-import { formatCurrency } from './formatters';
+import { useI18n } from './I18nProvider';
+import { formatCurrency, getStatusLabel } from './formatters';
 
 type ActiveTab = 'ap' | 'bank' | 'accruals' | 'hitl' | 'audit';
 
@@ -40,27 +42,53 @@ interface LedgerWorkbenchProps {
 }
 
 export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
+  const { locale, dict, setLocale } = useI18n();
   const [data, setData] = useState<WorkbenchPayload>(initialData);
   const [activeTab, setActiveTab] = useState<ActiveTab>('ap');
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ type: 'info' | 'error'; text: string } | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
 
-  const loadWorkbench = useCallback(async () => {
-    try {
-      const res = await fetch('/api/workbench', { cache: 'no-store' });
-      if (!res.ok) {
-        throw new Error(`Error HTTP ${res.status} cargando el entorno contable.`);
+  const loadWorkbench = useCallback(
+    async (targetLocale: Locale = locale) => {
+      try {
+        const res = await fetch(`/api/workbench?locale=${targetLocale}`, { cache: 'no-store' });
+        if (!res.ok) {
+          throw new Error(formatMsg(dict.banners.httpErrorLoading, { status: res.status }));
+        }
+        const payload = (await res.json()) as WorkbenchPayload;
+        setData(payload);
+      } catch (err) {
+        setBanner({
+          type: 'error',
+          text: err instanceof Error ? err.message : dict.banners.errorLoadingSage,
+        });
       }
-      const payload = (await res.json()) as WorkbenchPayload;
-      setData(payload);
-    } catch (err) {
-      setBanner({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'Error cargando datos de Sage X3.',
-      });
-    }
-  }, []);
+    },
+    [locale, dict.banners.httpErrorLoading, dict.banners.errorLoadingSage]
+  );
+
+  // Sync SSR catalogs/periods if initial browser locale differs from default 'es'
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/workbench?locale=${locale}`, { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload: WorkbenchPayload | null) => {
+        if (!cancelled && payload) {
+          setData(payload);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [locale]);
+
+  const handleSelectLocale = (nextLocale: Locale) => {
+    if (nextLocale === locale) return;
+    setLocale(nextLocale);
+    setBanner(null);
+  };
 
   const handleRunApWorkflow = async (invoiceId: string) => {
     setBusyKey(`ap:${invoiceId}`);
@@ -68,19 +96,25 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
     try {
       const res = await fetch('/api/workflows/ap', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ invoiceId }),
+        headers: {
+          'Content-Type': 'application/json',
+          'x-locale': locale,
+        },
+        body: JSON.stringify({ invoiceId, locale }),
       });
       const json = await res.json();
       if (!res.ok || !json.ok) {
-        setBanner({ type: 'error', text: json.error || 'No se pudo procesar la factura.' });
+        setBanner({ type: 'error', text: json.error || dict.banners.apFailed });
       } else {
         setBanner({
           type: 'info',
-          text: `Propuesta ${json.proposal.sourceDocumentRef} procesada (${json.proposal.status}).`,
+          text: formatMsg(dict.banners.apProcessed, {
+            ref: json.proposal.sourceDocumentRef,
+            status: getStatusLabel(json.proposal.status, locale),
+          }),
         });
       }
-      await loadWorkbench();
+      await loadWorkbench(locale);
     } finally {
       setBusyKey(null);
     }
@@ -92,19 +126,25 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
     try {
       const res = await fetch('/api/workflows/reconciliation', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bankTxId }),
+        headers: {
+          'Content-Type': 'application/json',
+          'x-locale': locale,
+        },
+        body: JSON.stringify({ bankTxId, locale }),
       });
       const json = await res.json();
       if (!res.ok || !json.ok) {
-        setBanner({ type: 'error', text: json.error || 'Error en conciliación bancaria.' });
+        setBanner({ type: 'error', text: json.error || dict.banners.bankFailed });
       } else {
         setBanner({
           type: 'info',
-          text: `Movimiento ${bankTxId} evaluado (${json.proposal.status}).`,
+          text: formatMsg(dict.banners.bankEvaluated, {
+            id: bankTxId,
+            status: getStatusLabel(json.proposal.status, locale),
+          }),
         });
       }
-      await loadWorkbench();
+      await loadWorkbench(locale);
     } finally {
       setBusyKey(null);
     }
@@ -116,19 +156,24 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
     try {
       const res = await fetch('/api/workflows/accruals', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accrualId, targetPeriod }),
+        headers: {
+          'Content-Type': 'application/json',
+          'x-locale': locale,
+        },
+        body: JSON.stringify({ accrualId, targetPeriod, locale }),
       });
       const json = await res.json();
       if (!res.ok || !json.ok) {
-        setBanner({ type: 'error', text: json.error || 'Error calculando devengo.' });
+        setBanner({ type: 'error', text: json.error || dict.banners.accrualFailed });
       } else {
         setBanner({
           type: 'info',
-          text: `Devengo calculado y enviado a revisión HITL (${json.proposal.sourceDocumentRef}).`,
+          text: formatMsg(dict.banners.accrualQueued, {
+            ref: json.proposal.sourceDocumentRef,
+          }),
         });
       }
-      await loadWorkbench();
+      await loadWorkbench(locale);
     } finally {
       setBusyKey(null);
     }
@@ -145,22 +190,25 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
     try {
       const res = await fetch(`/api/hitl/${encodeURIComponent(params.hitlId)}/decision`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(params),
+        headers: {
+          'Content-Type': 'application/json',
+          'x-locale': locale,
+        },
+        body: JSON.stringify({ ...params, locale }),
       });
       const json = await res.json();
       if (!res.ok || !json.ok) {
-        setBanner({ type: 'error', text: json.error || 'Error al registrar decisión HITL.' });
+        setBanner({ type: 'error', text: json.error || dict.banners.hitlFailed });
         return false;
       }
       setBanner({
         type: 'info',
         text:
           params.decision === 'APPROVE'
-            ? `Aprobado y contabilizado en Sage X3 correctamente.`
-            : `Propuesta rechazada con trazabilidad de auditoría.`,
+            ? dict.banners.hitlApproved
+            : dict.banners.hitlRejected,
       });
-      await loadWorkbench();
+      await loadWorkbench(locale);
       return true;
     } finally {
       setBusyKey(null);
@@ -171,9 +219,16 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
     setBusyKey('reset');
     setBanner(null);
     try {
-      await fetch('/api/workbench/reset', { method: 'POST' });
-      await loadWorkbench();
-      setBanner({ type: 'info', text: 'Dataset contable restaurado al estado inicial.' });
+      await fetch('/api/workbench/reset', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-locale': locale,
+        },
+        body: JSON.stringify({ locale }),
+      });
+      await loadWorkbench(locale);
+      setBanner({ type: 'info', text: dict.banners.demoReset });
     } finally {
       setBusyKey(null);
     }
@@ -196,45 +251,45 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
     shortLabel: string;
     icon: typeof FileSpreadsheet;
   }> = [
-    { id: 'ap', label: 'Cuentas a Pagar', shortLabel: 'AP', icon: FileSpreadsheet },
-    { id: 'bank', label: 'Conciliación Bancaria', shortLabel: 'Bancos', icon: Landmark },
-    { id: 'accruals', label: 'Cierre y Devengos', shortLabel: 'Cierre', icon: CalendarClock },
+    { id: 'ap', label: dict.nav.ap, shortLabel: dict.nav.apShort, icon: FileSpreadsheet },
+    { id: 'bank', label: dict.nav.bank, shortLabel: dict.nav.bankShort, icon: Landmark },
+    { id: 'accruals', label: dict.nav.accruals, shortLabel: dict.nav.accrualsShort, icon: CalendarClock },
     {
       id: 'hitl',
-      label: `Cola HITL (${pendingHitlCount})`,
-      shortLabel: `HITL (${pendingHitlCount})`,
+      label: `${dict.nav.hitl} (${pendingHitlCount})`,
+      shortLabel: `${dict.nav.hitlShort} (${pendingHitlCount})`,
       icon: ShieldCheck,
     },
-    { id: 'audit', label: 'Auditoría y Conectores', shortLabel: 'MCP', icon: BookOpenCheck },
+    { id: 'audit', label: dict.nav.audit, shortLabel: dict.nav.auditShort, icon: BookOpenCheck },
   ];
 
   const activeTitle =
-    navItems.find((n) => n.id === activeTab)?.label ?? 'Automatización Contable';
+    navItems.find((n) => n.id === activeTab)?.label ?? dict.common.heroTitle;
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       {/* Strict 3-zone Top Bar */}
-      <header className="bg-white border-b border-slate-200 px-4 md:px-6 py-3 flex items-center justify-between gap-3 md:gap-8 sticky top-0 z-30">
-        <div className="flex items-center gap-2.5 shrink-0">
+      <header className="bg-white border-b border-slate-200 px-3 sm:px-4 md:px-6 py-3 flex items-center justify-between gap-2 md:gap-6 sticky top-0 z-30">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="md:hidden p-1.5 -ml-1 text-slate-600 hover:text-slate-900 rounded-md cursor-pointer"
-            aria-label={mobileMenuOpen ? 'Cerrar navegación' : 'Abrir navegación'}
+            aria-label={mobileMenuOpen ? dict.common.closeNav : dict.common.openNav}
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
           <Link
             href="/"
-            className="font-display text-base md:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
+            className="font-display text-sm sm:text-base md:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
           >
-            Sage X3 LedgerPilot
+            {dict.common.appName}
           </Link>
         </div>
 
         <nav
-          aria-label="Navegación principal"
-          className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 overflow-x-auto"
+          aria-label={dict.nav.mainAria}
+          className="hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium text-slate-600 overflow-x-auto"
         >
           {navItems.map((item) => (
             <button
@@ -252,15 +307,38 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
           ))}
         </nav>
 
-        <div className="flex items-center shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
+          {/* ES | EN Language Switcher */}
+          <div
+            role="group"
+            aria-label={dict.common.languageLabel}
+            className="inline-flex items-center bg-slate-100 border border-slate-200 rounded-md p-0.5 shrink-0"
+          >
+            {(['es', 'en'] as const).map((lang) => (
+              <button
+                key={lang}
+                type="button"
+                aria-pressed={locale === lang}
+                onClick={() => handleSelectLocale(lang)}
+                className={`px-2 py-1 text-[11px] font-mono font-semibold uppercase rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  locale === lang
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                {lang.toUpperCase()}
+              </button>
+            ))}
+          </div>
+
           <button
             type="button"
             disabled={busyKey === 'reset'}
             onClick={handleResetDemo}
-            className="px-3 md:px-4 py-1.5 md:py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5"
+            className="px-2.5 sm:px-3 md:px-3.5 py-1.5 md:py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5"
           >
-            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-            Restaurar demo
+            <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline">{dict.common.resetDemo}</span>
           </button>
         </div>
       </header>
@@ -289,6 +367,18 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
               </button>
             );
           })}
+          <button
+            type="button"
+            disabled={busyKey === 'reset'}
+            onClick={() => {
+              setMobileMenuOpen(false);
+              void handleResetDemo();
+            }}
+            className="w-full flex items-center gap-2.5 px-3 py-2 text-sm rounded-md text-left text-slate-700 hover:bg-slate-50 cursor-pointer border-t border-slate-100 mt-1 pt-2"
+          >
+            <RotateCcw className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{dict.common.resetDemo}</span>
+          </button>
         </div>
       ) : null}
 
@@ -297,7 +387,7 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
         <aside className="hidden lg:flex w-[232px] shrink-0 flex-col border-r border-slate-200 bg-white px-4 py-6 justify-between">
           <div className="space-y-6">
             <div className="space-y-2 text-xs">
-              <div className="font-semibold text-slate-900">Contexto ERP activo</div>
+              <div className="font-semibold text-slate-900">{dict.sidebar.erpContext}</div>
               <div className="text-slate-700 font-medium">
                 {data.catalogs.companySite.companyName}
               </div>
@@ -305,46 +395,54 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
                 {data.sageX3Status.company} · {data.sageX3Status.site} · {data.sageX3Status.currency}
               </div>
               <div className="font-mono text-slate-600 pt-1">
-                Modo: <span className="font-semibold text-slate-900">{data.sageX3Status.dataSourceMode.toUpperCase()}</span>
+                {dict.sidebar.mode}:{' '}
+                <span className="font-semibold text-slate-900">
+                  {data.sageX3Status.dataSourceMode.toUpperCase()}
+                </span>
               </div>
               <div className="font-mono text-slate-600">
-                Conector: <span className="font-semibold text-slate-900">{data.sageX3Status.primaryProtocol.toUpperCase()}</span>
+                {dict.sidebar.connector}:{' '}
+                <span className="font-semibold text-slate-900">
+                  {data.sageX3Status.primaryProtocol.toUpperCase()}
+                </span>
               </div>
             </div>
 
             <div className="pt-5 border-t border-slate-200 space-y-2.5 text-xs">
-              <div className="font-semibold text-slate-900">Políticas de gobernanza</div>
+              <div className="font-semibold text-slate-900">
+                {dict.sidebar.governancePolicies}
+              </div>
               <div className="flex justify-between gap-2 text-slate-600">
-                <span>Umbral auto-aprobación</span>
+                <span>{dict.sidebar.autoApproveThreshold}</span>
                 <span className="font-mono font-semibold text-slate-900 tabular-nums">
-                  {formatCurrency(data.sageX3Status.autoApproveLimit, 'EUR')}
+                  {formatCurrency(data.sageX3Status.autoApproveLimit, 'EUR', locale)}
                 </span>
               </div>
               <div className="flex justify-between gap-2 text-slate-600">
-                <span>Tolerancia precio 3WM</span>
+                <span>{dict.sidebar.priceTolerance3wm}</span>
                 <span className="font-mono font-semibold text-slate-900 tabular-nums">
                   {data.sageX3Status.priceTolerancePct}%
                 </span>
               </div>
               <div className="flex justify-between gap-2 text-slate-600">
-                <span>Tolerancia cant. 3WM</span>
+                <span>{dict.sidebar.qtyTolerance3wm}</span>
                 <span className="font-mono font-semibold text-slate-900 tabular-nums">
                   {data.sageX3Status.qtyTolerancePct}%
                 </span>
               </div>
               <div className="flex justify-between gap-2 text-slate-600">
-                <span>Tolerancia com. banco</span>
+                <span>{dict.sidebar.bankFeeTolerance}</span>
                 <span className="font-mono font-semibold text-slate-900 tabular-nums">
-                  {formatCurrency(data.sageX3Status.bankFeeTolerance, 'EUR')}
+                  {formatCurrency(data.sageX3Status.bankFeeTolerance, 'EUR', locale)}
                 </span>
               </div>
             </div>
           </div>
 
           <div className="pt-4 border-t border-slate-200 text-xs text-slate-500 space-y-1">
-            <div>Control SoD activo</div>
+            <div>{dict.sidebar.sodActive}</div>
             <div className="font-mono text-slate-700">
-              {data.state.auditLog.length} registros en bitácora
+              {data.state.auditLog.length} {dict.sidebar.auditRecordsSuffix}
             </div>
           </div>
         </aside>
@@ -362,27 +460,27 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
                 <span className="text-slate-800 font-medium">{activeTitle}</span>
               </div>
               <h1 className="font-display text-xl sm:text-2xl font-bold text-slate-950 tracking-tight mt-1 text-balance">
-                Automatización Contable y Gobernanza HITL
+                {dict.common.heroTitle}
               </h1>
             </div>
 
             <div className="grid grid-cols-3 gap-3 sm:gap-6 text-left sm:text-right shrink-0">
               <div>
-                <div className="text-[11px] sm:text-xs text-slate-500">Pendientes HITL</div>
+                <div className="text-[11px] sm:text-xs text-slate-500">{dict.kpis.pendingHitl}</div>
                 <div className="font-mono text-base sm:text-lg font-semibold tabular-nums text-amber-700">
                   {pendingHitlCount}
                 </div>
               </div>
               <div>
-                <div className="text-[11px] sm:text-xs text-slate-500">Contabilizados</div>
+                <div className="text-[11px] sm:text-xs text-slate-500">{dict.kpis.posted}</div>
                 <div className="font-mono text-base sm:text-lg font-semibold tabular-nums text-emerald-700">
                   {postedCount}
                 </div>
               </div>
               <div>
-                <div className="text-[11px] sm:text-xs text-slate-500">Importe total</div>
+                <div className="text-[11px] sm:text-xs text-slate-500">{dict.kpis.totalVolume}</div>
                 <div className="font-mono text-base sm:text-lg font-semibold tabular-nums text-slate-900">
-                  {formatCurrency(postedVolume, 'EUR')}
+                  {formatCurrency(postedVolume, 'EUR', locale)}
                 </div>
               </div>
             </div>
@@ -402,7 +500,7 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
                 type="button"
                 onClick={() => setBanner(null)}
                 className="text-current hover:opacity-75 cursor-pointer"
-                aria-label="Cerrar aviso"
+                aria-label={dict.common.closeNotice}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -410,66 +508,66 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
           ) : null}
 
           <AnimatePresence mode="wait">
-              <motion.div
-                key={activeTab}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              >
-                {activeTab === 'ap' ? (
-                  <AccountsPayableView
-                    invoices={data.state.invoices}
-                    purchaseOrders={data.state.purchaseOrders}
-                    catalogs={data.catalogs}
-                    proposals={data.state.proposals}
-                    busyKey={busyKey}
-                    onRunApWorkflow={handleRunApWorkflow}
-                    onNavigateToHitl={() => setActiveTab('hitl')}
-                  />
-                ) : null}
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+            >
+              {activeTab === 'ap' ? (
+                <AccountsPayableView
+                  invoices={data.state.invoices}
+                  purchaseOrders={data.state.purchaseOrders}
+                  catalogs={data.catalogs}
+                  proposals={data.state.proposals}
+                  busyKey={busyKey}
+                  onRunApWorkflow={handleRunApWorkflow}
+                  onNavigateToHitl={() => setActiveTab('hitl')}
+                />
+              ) : null}
 
-                {activeTab === 'bank' ? (
-                  <BankReconciliationView
-                    bankTransactions={data.state.bankTransactions}
-                    openItems={data.state.openItems}
-                    proposals={data.state.proposals}
-                    busyKey={busyKey}
-                    onRunBankWorkflow={handleRunBankWorkflow}
-                    onNavigateToHitl={() => setActiveTab('hitl')}
-                  />
-                ) : null}
+              {activeTab === 'bank' ? (
+                <BankReconciliationView
+                  bankTransactions={data.state.bankTransactions}
+                  openItems={data.state.openItems}
+                  proposals={data.state.proposals}
+                  busyKey={busyKey}
+                  onRunBankWorkflow={handleRunBankWorkflow}
+                  onNavigateToHitl={() => setActiveTab('hitl')}
+                />
+              ) : null}
 
-                {activeTab === 'accruals' ? (
-                  <ClosingAccrualsView
-                    fiscalPeriods={data.fiscalPeriods}
-                    accruals={data.state.accruals}
-                    proposals={data.state.proposals}
-                    busyKey={busyKey}
-                    onRunAccrualWorkflow={handleRunAccrualWorkflow}
-                    onNavigateToHitl={() => setActiveTab('hitl')}
-                  />
-                ) : null}
+              {activeTab === 'accruals' ? (
+                <ClosingAccrualsView
+                  fiscalPeriods={data.fiscalPeriods}
+                  accruals={data.state.accruals}
+                  proposals={data.state.proposals}
+                  busyKey={busyKey}
+                  onRunAccrualWorkflow={handleRunAccrualWorkflow}
+                  onNavigateToHitl={() => setActiveTab('hitl')}
+                />
+              ) : null}
 
-                {activeTab === 'hitl' ? (
-                  <HitlQueueView
-                    hitlQueue={data.state.hitlQueue}
-                    proposals={data.state.proposals}
-                    busyKey={busyKey}
-                    onDecideHitl={handleDecideHitl}
-                    onGoToWorkflows={() => setActiveTab('ap')}
-                  />
-                ) : null}
+              {activeTab === 'hitl' ? (
+                <HitlQueueView
+                  hitlQueue={data.state.hitlQueue}
+                  proposals={data.state.proposals}
+                  busyKey={busyKey}
+                  onDecideHitl={handleDecideHitl}
+                  onGoToWorkflows={() => setActiveTab('ap')}
+                />
+              ) : null}
 
-                {activeTab === 'audit' ? (
-                  <AuditAndMcpView
-                    auditLog={data.state.auditLog}
-                    sageX3Status={data.sageX3Status}
-                    onRefreshState={loadWorkbench}
-                  />
-                ) : null}
-              </motion.div>
-            </AnimatePresence>
+              {activeTab === 'audit' ? (
+                <AuditAndMcpView
+                  auditLog={data.state.auditLog}
+                  sageX3Status={data.sageX3Status}
+                  onRefreshState={() => loadWorkbench(locale)}
+                />
+              ) : null}
+            </motion.div>
+          </AnimatePresence>
         </main>
       </div>
     </div>

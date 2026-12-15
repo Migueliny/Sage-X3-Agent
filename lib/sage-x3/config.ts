@@ -1,3 +1,4 @@
+import type { Locale } from '../i18n';
 import type {
   DataSourceMode,
   GovernancePolicy,
@@ -105,7 +106,11 @@ export function loadSageX3Config(): SageX3RuntimeConfig {
   };
 }
 
-export function getSanitizedSageX3Status(cfg = loadSageX3Config()): SageX3ConfigStatus {
+export function getSanitizedSageX3Status(
+  cfg = loadSageX3Config(),
+  locale: Locale = 'es'
+): SageX3ConfigStatus {
+  const isEn = locale === 'en';
   const missingFields: string[] = [];
 
   if (isPlaceholder(cfg.baseUrl)) missingFields.push('SAGE_X3_BASE_URL');
@@ -144,7 +149,11 @@ export function getSanitizedSageX3Status(cfg = loadSageX3Config()): SageX3Config
     company: cfg.company,
     site: cfg.site,
     currency: cfg.currency,
-    techUser: isPlaceholder(cfg.techUser) ? 'Usuario técnico de prueba (mock)' : cfg.techUser,
+    techUser: isPlaceholder(cfg.techUser)
+      ? isEn
+        ? 'Mock technical API user (mock)'
+        : 'Usuario técnico de prueba (mock)'
+      : cfg.techUser,
     autoApproveLimit: cfg.policy.autoApproveLimit,
     priceTolerancePct: cfg.policy.priceTolerancePct,
     qtyTolerancePct: cfg.policy.qtyTolerancePct,
@@ -159,28 +168,36 @@ export function getSanitizedSageX3Status(cfg = loadSageX3Config()): SageX3Config
         label: 'Sage X3 GraphQL API (Xtrem)',
         endpointPreview: sanitizeHost(cfg.graphqlEndpoint),
         configured: !isPlaceholder(cfg.graphqlEndpoint),
-        usage: 'Consultas de catálogos, pedidos, recepciones y mutaciones tipadas.',
+        usage: isEn
+          ? 'Master catalog, purchase order, receipt queries, and typed mutations.'
+          : 'Consultas de catálogos, pedidos, recepciones y mutaciones tipadas.',
       },
       {
         protocol: 'rest',
-        label: 'REST Web API (Syracuse Clases)',
+        label: isEn ? 'REST Web API (Syracuse Classes)' : 'REST Web API (Syracuse Clases)',
         endpointPreview: sanitizeHost(cfg.restBaseUrl),
         configured: !isPlaceholder(cfg.restBaseUrl),
-        usage: 'Lectura/escritura de representaciones REST (PINVOICE, GACCOUNT, GACCDUDATE).',
+        usage: isEn
+          ? 'Read/write REST representations (PINVOICE, GACCOUNT, GACCDUDATE).'
+          : 'Lectura/escritura de representaciones REST (PINVOICE, GACCOUNT, GACCDUDATE).',
       },
       {
         protocol: 'soap',
         label: 'SOAP Web Services (CAdxWebServiceXmlCC)',
         endpointPreview: sanitizeHost(cfg.soapWsdlUrl),
         configured: !isPlaceholder(cfg.soapWsdlUrl),
-        usage: 'Subprogramas publicados y objetos clásicos (GAS / BPC / BPS / PIH).',
+        usage: isEn
+          ? 'Published subprograms and classic objects (GAS / BPC / BPS / PIH).'
+          : 'Subprogramas publicados y objetos clásicos (GAS / BPC / BPS / PIH).',
       },
       {
         protocol: 'batch',
-        label: 'Import/Export & Batch (Modelo GAS)',
+        label: isEn ? 'Import/Export & Batch (GAS Template)' : 'Import/Export & Batch (Modelo GAS)',
         endpointPreview: sanitizeHost(cfg.importExportUrl),
         configured: !isPlaceholder(cfg.importExportUrl),
-        usage: 'Generación y envío por lotes de asientos contables en formato plantilla GAS.',
+        usage: isEn
+          ? 'Batch generation and posting of journal entries using the GAS import template.'
+          : 'Generación y envío por lotes de asientos contables en formato plantilla GAS.',
       },
     ],
   };

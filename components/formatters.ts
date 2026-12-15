@@ -1,7 +1,13 @@
+import { UI_DICTIONARIES, type Locale } from '@/lib/i18n';
 import type { PeriodStatus, ProposalStatus, WorkflowType } from '@/lib/types';
 
-export function formatCurrency(amount: number, currency = 'EUR'): string {
-  return new Intl.NumberFormat('es-ES', {
+export function formatCurrency(
+  amount: number,
+  currency = 'EUR',
+  locale: Locale = 'es'
+): string {
+  const intlLocale = locale === 'en' ? 'en-US' : 'es-ES';
+  return new Intl.NumberFormat(intlLocale, {
     style: 'currency',
     currency,
     minimumFractionDigits: 2,
@@ -9,9 +15,10 @@ export function formatCurrency(amount: number, currency = 'EUR'): string {
   }).format(amount);
 }
 
-export function formatDateTime(iso: string): string {
+export function formatDateTime(iso: string, locale: Locale = 'es'): string {
+  const intlLocale = locale === 'en' ? 'en-US' : 'es-ES';
   try {
-    return new Intl.DateTimeFormat('es-ES', {
+    return new Intl.DateTimeFormat(intlLocale, {
       dateStyle: 'short',
       timeStyle: 'medium',
     }).format(new Date(iso));
@@ -20,34 +27,12 @@ export function formatDateTime(iso: string): string {
   }
 }
 
-export function getStatusLabel(status: ProposalStatus | string): string {
-  switch (status) {
-    case 'NEW':
-      return 'Pendiente de procesar';
-    case 'UNMATCHED':
-      return 'Sin conciliar';
-    case 'PENDING_CALCULATION':
-      return 'Pendiente de cálculo';
-    case 'SIMULATED':
-      return 'Simulado';
-    case 'PENDING_APPROVAL':
-      return 'Pendiente HITL';
-    case 'APPROVED':
-      return 'Aprobado';
-    case 'POSTED':
-    case 'RECONCILED':
-      return 'Contabilizado';
-    case 'REJECTED':
-      return 'Rechazado';
-    case 'EXCEPTION_FLAGGED':
-      return 'Excepción bloqueante';
-    case 'OPEN':
-      return 'Abierto';
-    case 'CLOSED':
-      return 'Cerrado';
-    default:
-      return status;
-  }
+export function getStatusLabel(
+  status: ProposalStatus | string,
+  locale: Locale = 'es'
+): string {
+  const statuses = UI_DICTIONARIES[locale].statuses as Record<string, string>;
+  return statuses[status] ?? status;
 }
 
 export function getStatusToneClass(status: string): string {
@@ -75,24 +60,10 @@ export function getStatusToneClass(status: string): string {
   }
 }
 
-export function getPeriodLabel(status: PeriodStatus): string {
-  switch (status) {
-    case 'OPEN':
-      return 'Abierto';
-    case 'PRE_CLOSE':
-      return 'Precierre restringido';
-    case 'CLOSED':
-      return 'Cerrado';
-  }
+export function getPeriodLabel(status: PeriodStatus, locale: Locale = 'es'): string {
+  return UI_DICTIONARIES[locale].statuses[status];
 }
 
-export function getWorkflowLabel(wf: WorkflowType): string {
-  switch (wf) {
-    case 'AP_3WAY_MATCH':
-      return 'Cuentas a Pagar · 3-Way Match';
-    case 'BANK_RECONCILIATION':
-      return 'Conciliación Bancaria';
-    case 'PERIOD_CLOSE_ACCRUAL':
-      return 'Cierre y Devengos';
-  }
+export function getWorkflowLabel(wf: WorkflowType, locale: Locale = 'es'): string {
+  return UI_DICTIONARIES[locale].workflows[wf];
 }

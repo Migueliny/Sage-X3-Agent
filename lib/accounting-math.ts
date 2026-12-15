@@ -1,3 +1,4 @@
+import { getEngineStrings, type Locale } from './i18n';
 import type {
   AccrualItem,
   BankTransaction,
@@ -29,7 +30,8 @@ export function roundCurrency(value: number, precision = 2): number {
 
 export function validateJournalBalance(
   lines: JournalLine[],
-  precision = 2
+  precision = 2,
+  locale: Locale = 'es'
 ): {
   totalDebit: number;
   totalCredit: number;
@@ -37,6 +39,8 @@ export function validateJournalBalance(
   isBalanced: boolean;
   check: ValidationCheck;
 } {
+  const s = getEngineStrings(locale);
+
   if (lines.length < 2) {
     return {
       totalDebit: 0,
@@ -45,9 +49,9 @@ export function validateJournalBalance(
       isBalanced: false,
       check: {
         code: 'JOURNAL_BALANCE',
-        label: 'Cuadre contable (Debe == Haber)',
+        label: s.balanceLabel,
         passed: false,
-        detail: 'Un asiento contable requiere al menos 2 apuntes (Debe y Haber).',
+        detail: s.minTwoLines,
       },
     };
   }
@@ -64,9 +68,9 @@ export function validateJournalBalance(
         isBalanced: false,
         check: {
           code: 'JOURNAL_BALANCE',
-          label: 'Cuadre contable (Debe == Haber)',
+          label: s.balanceLabel,
           passed: false,
-          detail: `Línea ${line.lineNumber} contiene importe negativo no permitido.`,
+          detail: s.negativeLine(line.lineNumber),
         },
       };
     }
@@ -78,9 +82,9 @@ export function validateJournalBalance(
         isBalanced: false,
         check: {
           code: 'JOURNAL_BALANCE',
-          label: 'Cuadre contable (Debe == Haber)',
+          label: s.balanceLabel,
           passed: false,
-          detail: `Línea ${line.lineNumber} tiene Debe y Haber simultáneos.`,
+          detail: s.bothDebitCredit(line.lineNumber),
         },
       };
     }
@@ -98,24 +102,30 @@ export function validateJournalBalance(
     isBalanced,
     check: {
       code: 'JOURNAL_BALANCE',
-      label: 'Cuadre contable (Debe == Haber)',
+      label: s.balanceLabel,
       passed: isBalanced,
       detail: isBalanced
-        ? `Asiento cuadrado exactamente: Debe ${debitSum.toFixed(precision)} = Haber ${creditSum.toFixed(precision)}.`
-        : `Asiento descuadrado: Debe ${debitSum.toFixed(precision)} vs Haber ${creditSum.toFixed(precision)} (desviación ${difference.toFixed(precision)}).`,
+        ? s.balancedDetail(debitSum.toFixed(precision), creditSum.toFixed(precision))
+        : s.unbalancedDetail(
+            debitSum.toFixed(precision),
+            creditSum.toFixed(precision),
+            difference.toFixed(precision)
+          ),
     },
   };
 }
 
 export function validateCatalogs(
   lines: JournalLine[],
-  catalogs: CatalogBundle
+  catalogs: CatalogBundle,
+  locale: Locale = 'es'
 ): {
   valid: boolean;
   restrictedAccountsUsed: string[];
   errors: string[];
   check: ValidationCheck;
 } {
+  const s = getEngineStrings(locale);
   const accountMap = new Map(catalogs.chartOfAccounts.map((a) => [a.code, a]));
   const taxMap = new Map(catalogs.taxCodes.map((t) => [t.code, t]));
   const dimMap = new Map(catalogs.analyticalDimensions.map((d) => [d.code, d]));
@@ -126,28 +136,28 @@ export function validateCatalogs(
   for (const line of lines) {
     const account = accountMap.get(line.accountCode);
     if (!account) {
-      errors.push(`Cuenta contable inexistente en Sage X3: ${line.accountCode} (línea ${line.lineNumber}).`);
+      errors.push(s.missingAccount(line.accountCode, line.lineNumber));
       continue;
     }
     if (!account.active) {
-      errors.push(`Cuenta contable inactiva en Sage X3: ${line.accountCode} - ${account.name}.`);
+      errors.push(s.inactiveAccount(line.accountCode, account.name));
     }
     if (account.restricted && !restrictedAccountsUsed.includes(account.code)) {
       restrictedAccountsUsed.push(account.code);
     }
     if (account.requiresAnalytics && !line.dimensionCode) {
-      errors.push(`La cuenta ${account.code} requiere dimensión analítica obligatoria (línea ${line.lineNumber}).`);
+      errors.push(s.requiresAnalytics(account.code, line.lineNumber));
     }
     if (line.dimensionCode) {
       const dim = dimMap.get(line.dimensionCode);
       if (!dim || !dim.active) {
-        errors.push(`Dimensión analítica inválida o inactiva: ${line.dimensionCode} (línea ${line.lineNumber}).`);
+        errors.push(s.invalidDimension(line.dimensionCode, line.lineNumber));
       }
     }
     if (line.taxCode) {
       const tax = taxMap.get(line.taxCode);
       if (!tax || !tax.active) {
-        errors.push(`Código de IVA inválido o inactivo: ${line.taxCode} (línea ${line.lineNumber}).`);
+        errors.push(s.invalidTax(line.taxCode, line.lineNumber));
       }
     }
   }
@@ -159,10 +169,10 @@ export function validateCatalogs(
     errors,
     check: {
       code: 'CATALOG_INTEGRITY',
-      label: 'Validación de catálogos maestros ERP',
+      label: s.catalogLabel,
       passed: valid,
       detail: valid
-        ? `Todas las cuentas (${lines.length} líneas), códigos de IVA y dimensiones analíticas existen y están activos en ${catalogs.companySite.company}.`
+        ? s.catalogAllValid(lines.length, catalogs.companySite.company)
         : errors.join(' '),
     },
   };
@@ -171,7 +181,8 @@ export function validateCatalogs(
 export function validateFiscalPeriod(
   accountingDate: string,
   company: string,
-  periods: FiscalPeriod[]
+  periods: FiscalPeriod[],
+  locale: Locale = 'es'
 ): {
   period: FiscalPeriod | null;
   canSimulate: boolean;
@@ -179,6 +190,7 @@ export function validateFiscalPeriod(
   requiresHitlPreClose: boolean;
   check: ValidationCheck;
 } {
+  const s = getEngineStrings(locale);
   const matched =
     periods.find(
       (p) => p.company === company && accountingDate >= p.startDate && accountingDate <= p.endDate
@@ -192,9 +204,9 @@ export function validateFiscalPeriod(
       requiresHitlPreClose: false,
       check: {
         code: 'FISCAL_PERIOD',
-        label: 'Control de periodo contable',
+        label: s.periodLabel,
         passed: false,
-        detail: `No existe periodo fiscal configurado en ${company} para la fecha contable ${accountingDate}.`,
+        detail: s.periodNotFound(company, accountingDate),
       },
     };
   }
@@ -207,9 +219,9 @@ export function validateFiscalPeriod(
       requiresHitlPreClose: false,
       check: {
         code: 'FISCAL_PERIOD',
-        label: 'Control de periodo contable',
+        label: s.periodLabel,
         passed: false,
-        detail: `Periodo ${matched.periodCode} (${company}) CERRADO. Contabilización y simulación bloqueadas por política ERP.`,
+        detail: s.periodClosed(matched.periodCode, company),
       },
     };
   }
@@ -222,9 +234,9 @@ export function validateFiscalPeriod(
       requiresHitlPreClose: true,
       check: {
         code: 'FISCAL_PERIOD',
-        label: 'Control de periodo contable',
+        label: s.periodLabel,
         passed: true,
-        detail: `Periodo ${matched.periodCode} en ventana de PRECIERRE RESTRINGIDA. Requiere aprobación HITL obligatoria.`,
+        detail: s.periodPreClose(matched.periodCode),
       },
     };
   }
@@ -236,9 +248,9 @@ export function validateFiscalPeriod(
     requiresHitlPreClose: false,
     check: {
       code: 'FISCAL_PERIOD',
-      label: 'Control de periodo contable',
+      label: s.periodLabel,
       passed: true,
-      detail: `Periodo ${matched.periodCode} (${company}) ABIERTO para registro contable.`,
+      detail: s.periodOpen(matched.periodCode, company),
     },
   };
 }
@@ -247,11 +259,14 @@ export function evaluateThreeWayMatch(
   invoice: SupplierInvoice,
   po: PurchaseOrder | null,
   receipts: GoodsReceipt[],
-  policy: GovernancePolicy
+  policy: GovernancePolicy,
+  locale: Locale = 'es'
 ): {
   result: ThreeWayMatchResult;
   check: ValidationCheck;
 } {
+  const s = getEngineStrings(locale);
+
   if (!po) {
     return {
       result: {
@@ -261,13 +276,13 @@ export function evaluateThreeWayMatch(
         overallStatus: 'DISCREPANCY_FLAGGED',
         totalNetVariance: invoice.netTotal,
         lineComparisons: [],
-        discrepancies: [`No se encontró el pedido de compra ${invoice.poNumber} en Sage X3.`],
+        discrepancies: [s.twmMissingPo(invoice.poNumber)],
       },
       check: {
         code: 'THREE_WAY_MATCH',
-        label: 'Conciliación 3-Way Match (Factura / PO / Recepción)',
+        label: s.twmLabel,
         passed: false,
-        detail: `Pedido ${invoice.poNumber} inexistente en el ERP.`,
+        detail: s.twmMissingPoDetail(invoice.poNumber),
       },
     };
   }
@@ -293,9 +308,7 @@ export function evaluateThreeWayMatch(
     const poLine = po.lines.find((l) => l.lineNumber === invLine.poLineNumber);
     if (!poLine) {
       hasBlockingDiscrepancy = true;
-      discrepancies.push(
-        `Línea factura ${invLine.lineNumber}: referencia a línea PO ${invLine.poLineNumber} inexistente.`
-      );
+      discrepancies.push(s.twmMissingPoLine(invLine.lineNumber, invLine.poLineNumber));
       continue;
     }
 
@@ -323,33 +336,57 @@ export function evaluateThreeWayMatch(
 
     const notes: string[] = [];
     if (receivedQty === 0) {
-      notes.push('Sin recepción registrada en albarán.');
-      discrepancies.push(`Línea ${invLine.lineNumber} (${invLine.itemCode}): cantidad recibida 0 vs facturada ${invLine.invoicedQty}.`);
+      notes.push(s.twmNoReceiptNote);
+      discrepancies.push(
+        s.twmNoReceiptDiscrepancy(invLine.lineNumber, invLine.itemCode, invLine.invoicedQty)
+      );
     } else if (!qtyOk) {
       notes.push(
-        `Desviación de cantidad ${qtyVariancePct}% supera tolerancia (${policy.qtyTolerancePct}%). Recibido: ${receivedQty}, Facturado: ${invLine.invoicedQty}.`
+        s.twmQtyExceededNote(
+          qtyVariancePct,
+          policy.qtyTolerancePct,
+          receivedQty,
+          invLine.invoicedQty
+        )
       );
-      discrepancies.push(`Línea ${invLine.lineNumber}: desviación de cantidad ${qtyVariancePct}% (recibido ${receivedQty}, facturado ${invLine.invoicedQty}).`);
+      discrepancies.push(
+        s.twmQtyExceededDiscrepancy(
+          invLine.lineNumber,
+          qtyVariancePct,
+          receivedQty,
+          invLine.invoicedQty
+        )
+      );
     } else if (qtyVariancePct > 0) {
       hasToleranceDeviation = true;
-      notes.push(`Cantidad dentro de tolerancia (${qtyVariancePct}% <= ${policy.qtyTolerancePct}%).`);
+      notes.push(s.twmQtyToleranceNote(qtyVariancePct, policy.qtyTolerancePct));
     }
 
     if (!priceOk) {
       notes.push(
-        `Desviación de precio ${priceVariancePct}% supera tolerancia (${policy.priceTolerancePct}%). PO: ${poLine.unitPrice.toFixed(2)}, Factura: ${invLine.unitPrice.toFixed(2)}.`
+        s.twmPriceExceededNote(
+          priceVariancePct,
+          policy.priceTolerancePct,
+          poLine.unitPrice.toFixed(2),
+          invLine.unitPrice.toFixed(2)
+        )
       );
       discrepancies.push(
-        `Línea ${invLine.lineNumber}: precio unitario ${invLine.unitPrice.toFixed(2)} vs PO ${poLine.unitPrice.toFixed(2)} (+${priceVariancePct}%).`
+        s.twmPriceExceededDiscrepancy(
+          invLine.lineNumber,
+          invLine.unitPrice.toFixed(2),
+          poLine.unitPrice.toFixed(2),
+          priceVariancePct
+        )
       );
     } else if (priceVariancePct > 0) {
       hasToleranceDeviation = true;
-      notes.push(`Precio dentro de tolerancia (${priceVariancePct}% <= ${policy.priceTolerancePct}%).`);
+      notes.push(s.twmPriceToleranceNote(priceVariancePct, policy.priceTolerancePct));
     }
 
     if (!taxMatch) {
-      notes.push(`IVA distinto: Factura ${invLine.taxCode} vs PO ${poLine.taxCode}.`);
-      discrepancies.push(`Línea ${invLine.lineNumber}: código IVA ${invLine.taxCode} no coincide con PO (${poLine.taxCode}).`);
+      notes.push(s.twmTaxMismatchNote(invLine.taxCode, poLine.taxCode));
+      discrepancies.push(s.twmTaxMismatchDiscrepancy(invLine.lineNumber, invLine.taxCode, poLine.taxCode));
     }
 
     if (!withinTolerance) {
@@ -376,7 +413,7 @@ export function evaluateThreeWayMatch(
       invoicedTaxCode: invLine.taxCode,
       taxMatch,
       withinTolerance,
-      notes: notes.length > 0 ? notes : ['Coincidencia exacta Factura / PO / Recepción.'],
+      notes: notes.length > 0 ? notes : [s.twmExactLineNote],
     });
   }
 
@@ -399,13 +436,13 @@ export function evaluateThreeWayMatch(
     },
     check: {
       code: 'THREE_WAY_MATCH',
-      label: 'Conciliación 3-Way Match (Factura / PO / Recepción)',
+      label: s.twmLabel,
       passed: !hasBlockingDiscrepancy,
       detail: hasBlockingDiscrepancy
-        ? `Discrepancias fuera de tolerancia detectadas: ${discrepancies.join(' ')}`
+        ? s.twmBlockedDetail(discrepancies.join(' '))
         : hasToleranceDeviation
-          ? `3-Way Match validado dentro de tolerancias (variación neta ${totalNetVariance.toFixed(2)} ${invoice.currency}).`
-          : `3-Way Match exacto contra PO ${po.poNumber} y recepción(es) ${receiptNumbers.join(', ')}.`,
+          ? s.twmToleranceDetail(totalNetVariance.toFixed(2), invoice.currency)
+          : s.twmExactDetail(po.poNumber, receiptNumbers.join(', ')),
     },
   };
 }
@@ -413,12 +450,14 @@ export function evaluateThreeWayMatch(
 export function reconcileBankTransaction(
   tx: BankTransaction,
   openItems: OpenItem[],
-  policy: GovernancePolicy
+  policy: GovernancePolicy,
+  locale: Locale = 'es'
 ): {
   match: ReconciliationMatchResult;
   matchedOpenItem: OpenItem | null;
   check: ValidationCheck;
 } {
+  const s = getEngineStrings(locale);
   const absBank = roundCurrency(Math.abs(tx.amount), policy.decimalPrecision);
   const expectedPartyType = tx.amount < 0 ? 'SUPPLIER' : 'CUSTOMER';
 
@@ -447,15 +486,18 @@ export function reconcileBankTransaction(
         bankAmount: absBank,
         openItemAmount: exactByRef.openAmount,
         varianceAmount: 0,
-        notes: [
-          `Emparejamiento exacto por referencia ${exactByRef.documentNumber} e importe ${absBank.toFixed(2)} ${tx.currency}.`,
-        ],
+        notes: [s.bankExactNote(exactByRef.documentNumber, absBank.toFixed(2), tx.currency)],
       },
       check: {
         code: 'BANK_MATCH',
-        label: 'Conciliación bancaria y subledger',
+        label: s.bankLabel,
         passed: true,
-        detail: `Partida abierta ${exactByRef.documentNumber} (${exactByRef.partyName}) conciliada exactamente por ${absBank.toFixed(2)} ${tx.currency}.`,
+        detail: s.bankExactDetail(
+          exactByRef.documentNumber,
+          exactByRef.partyName,
+          absBank.toFixed(2),
+          tx.currency
+        ),
       },
     };
   }
@@ -480,14 +522,23 @@ export function reconcileBankTransaction(
         openItemAmount: refWithFee.openAmount,
         varianceAmount: variance,
         notes: [
-          `Documento ${refWithFee.documentNumber} localizado con diferencia de ${Math.abs(variance).toFixed(2)} ${tx.currency} atribuible a comisión/gasto bancario dentro de tolerancia (<= ${policy.bankFeeTolerance.toFixed(2)}).`,
+          s.bankFeeNote(
+            refWithFee.documentNumber,
+            Math.abs(variance).toFixed(2),
+            tx.currency,
+            policy.bankFeeTolerance.toFixed(2)
+          ),
         ],
       },
       check: {
         code: 'BANK_MATCH',
-        label: 'Conciliación bancaria y subledger',
+        label: s.bankLabel,
         passed: true,
-        detail: `Emparejado ${refWithFee.documentNumber} con diferencia bancaria de ${Math.abs(variance).toFixed(2)} ${tx.currency} (cuenta 626000). Requiere validación HITL por ajuste bancario.`,
+        detail: s.bankFeeDetail(
+          refWithFee.documentNumber,
+          Math.abs(variance).toFixed(2),
+          tx.currency
+        ),
       },
     };
   }
@@ -501,15 +552,13 @@ export function reconcileBankTransaction(
       bankAmount: absBank,
       openItemAmount: 0,
       varianceAmount: absBank,
-      notes: [
-        `No existe partida abierta en subledger que coincida con la referencia "${tx.reference}" por ${absBank.toFixed(2)} ${tx.currency}.`,
-      ],
+      notes: [s.bankUnmatchedNote(tx.reference, absBank.toFixed(2), tx.currency)],
     },
     check: {
       code: 'BANK_MATCH',
-      label: 'Conciliación bancaria y subledger',
+      label: s.bankLabel,
       passed: false,
-      detail: `Movimiento bancario sin partida abierta asociada (${tx.reference}, ${absBank.toFixed(2)} ${tx.currency}). Escalado obligatorio a HITL.`,
+      detail: s.bankUnmatchedDetail(tx.reference, absBank.toFixed(2), tx.currency),
     },
   };
 }
@@ -517,7 +566,8 @@ export function reconcileBankTransaction(
 export function calculateAccrualDraft(
   item: AccrualItem,
   period: FiscalPeriod,
-  catalogs: CatalogBundle
+  catalogs: CatalogBundle,
+  locale: Locale = 'es'
 ): {
   proratedAmount: number;
   serviceDaysTotal: number;
@@ -525,6 +575,7 @@ export function calculateAccrualDraft(
   lines: JournalLine[];
   formulaExplanation: string;
 } {
+  const s = getEngineStrings(locale);
   const start = new Date(`${item.serviceStartDate}T00:00:00Z`).getTime();
   const end = new Date(`${item.serviceEndDate}T00:00:00Z`).getTime();
   const pStart = new Date(`${period.startDate}T00:00:00Z`).getTime();
@@ -552,7 +603,7 @@ export function calculateAccrualDraft(
       lineNumber: 1,
       accountCode: item.expenseAccount,
       accountName: expName,
-      description: `Devengo periodo ${period.periodCode}: ${item.description}`,
+      description: s.accrualLineDesc(period.periodCode, item.description),
       dimensionCode: item.dimensionCode,
       taxCode: '',
       debit: proratedAmount,
@@ -562,7 +613,7 @@ export function calculateAccrualDraft(
       lineNumber: 2,
       accountCode: item.accrualBalanceAccount,
       accountName: balName,
-      description: `Contrapartida devengo ${item.contractReference} (${period.periodCode})`,
+      description: s.accrualCounterpartDesc(item.contractReference, period.periodCode),
       dimensionCode: '',
       taxCode: '',
       debit: 0,
@@ -570,7 +621,14 @@ export function calculateAccrualDraft(
     },
   ];
 
-  const formulaExplanation = `Importe contrato ${item.totalContractAmount.toFixed(2)} × (${periodOverlapDays} días en ${period.periodCode} / ${serviceDaysTotal} días totales) = ${proratedAmount.toFixed(2)} ${catalogs.companySite.currency}`;
+  const formulaExplanation = s.accrualFormula(
+    item.totalContractAmount.toFixed(2),
+    periodOverlapDays,
+    period.periodCode,
+    serviceDaysTotal,
+    proratedAmount.toFixed(2),
+    catalogs.companySite.currency
+  );
 
   return {
     proratedAmount,
@@ -591,22 +649,22 @@ export function evaluateHitlPolicy(params: {
   restrictedAccountsUsed: string[];
   periodStatus: FiscalPeriod['status'] | null;
   isManualClosingAccrual?: boolean;
+  locale?: Locale;
 }): HitlEvaluation {
+  const s = getEngineStrings(params.locale ?? 'es');
   const triggers: HitlEvaluation['triggers'] = [];
   const reasons: string[] = [];
 
   if (params.grossAmount > params.policy.autoApproveLimit) {
     triggers.push('AMOUNT_EXCEEDS_THRESHOLD');
     reasons.push(
-      `El importe (${params.grossAmount.toFixed(2)}) supera el umbral de aprobación automática (${params.policy.autoApproveLimit.toFixed(2)}).`
+      s.hitlThreshold(params.grossAmount.toFixed(2), params.policy.autoApproveLimit.toFixed(2))
     );
   }
 
   if (params.threeWayMatch && params.threeWayMatch.overallStatus === 'DISCREPANCY_FLAGGED') {
     triggers.push('THREE_WAY_MATCH_DISCREPANCY');
-    reasons.push(
-      `Discrepancia fuera de tolerancia en 3-Way Match: ${params.threeWayMatch.discrepancies.join(' ')}`
-    );
+    reasons.push(s.hitlTwm(params.threeWayMatch.discrepancies.join(' ')));
   }
 
   if (params.supplier) {
@@ -617,27 +675,28 @@ export function evaluateHitlPolicy(params: {
       triggers.push('RECENT_IBAN_CHANGE');
       reasons.push(
         ibanMismatch
-          ? `El IBAN de la factura (${params.declaredIban}) no coincide con el maestro del proveedor (${params.supplier.iban}).`
-          : `Cambio reciente o no verificado en datos bancarios del proveedor ${params.supplier.name} (${params.supplier.ibanChangedAt ?? 'sin verificar'}).`
+          ? s.hitlIbanMismatch(params.declaredIban ?? '', params.supplier.iban)
+          : s.hitlIbanRecent(
+              params.supplier.name,
+              params.supplier.ibanChangedAt ?? s.unverifiedLabel
+            )
       );
     }
   }
 
   if (params.restrictedAccountsUsed.length > 0) {
     triggers.push('RESTRICTED_ACCOUNT');
-    reasons.push(
-      `El asiento afecta a cuentas contables restringidas: ${params.restrictedAccountsUsed.join(', ')}.`
-    );
+    reasons.push(s.hitlRestrictedAcc(params.restrictedAccountsUsed.join(', ')));
   }
 
   if (params.periodStatus === 'PRE_CLOSE') {
     triggers.push('PERIOD_PRE_CLOSE');
-    reasons.push('El periodo contable se encuentra en ventana de precierre restringida.');
+    reasons.push(s.hitlPreClose);
   }
 
   if (params.isManualClosingAccrual) {
     triggers.push('MANUAL_CLOSING_ACCRUAL');
-    reasons.push('Ajuste de cierre / devengo contable sujeto a segregación de funciones (SoD).');
+    reasons.push(s.hitlManualAccrual);
   }
 
   if (

@@ -1,29 +1,47 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { runClosingAccrualsWorkflow } from '@/lib/agents/accounting-orchestrator';
+import { normalizeLocale } from '@/lib/i18n';
 
 const BodySchema = z.object({
   accrualId: z.string().min(1),
   targetPeriod: z.string().optional(),
   idempotencyKey: z.string().optional(),
+  locale: z.enum(['es', 'en']).optional(),
 });
 
 export async function POST(req: NextRequest) {
+  const headerLocale = normalizeLocale(req.headers.get('x-locale'));
   try {
     const json = await req.json();
     const parsed = BodySchema.safeParse(json);
     if (!parsed.success) {
       return NextResponse.json(
-        { ok: false, error: 'Solicitud de devengo inválida: se requiere accrualId.' },
+        {
+          ok: false,
+          error:
+            headerLocale === 'en'
+              ? 'Invalid accrual request: accrualId is required.'
+              : 'Solicitud de devengo inválida: se requiere accrualId.',
+        },
         { status: 400 }
       );
     }
 
-    const result = await runClosingAccrualsWorkflow(parsed.data);
+    const locale = parsed.data.locale ?? headerLocale;
+    const result = await runClosingAccrualsWorkflow({ ...parsed.data, locale });
     return NextResponse.json(result, { status: result.ok ? 200 : 422 });
   } catch (err) {
     return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : 'Error interno en cierre/devengos.' },
+      {
+        ok: false,
+        error:
+          err instanceof Error
+            ? err.message
+            : headerLocale === 'en'
+              ? 'Internal error in period close/accruals.'
+              : 'Error interno en cierre/devengos.',
+      },
       { status: 500 }
     );
   }

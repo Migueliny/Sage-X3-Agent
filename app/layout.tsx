@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, DM_Sans, IBM_Plex_Mono } from 'next/font/google';
+import { I18nProvider } from '@/components/I18nProvider';
 import './globals.css';
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -43,12 +44,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="es"
       className={`${plusJakarta.variable} ${dmSans.variable} ${ibmPlexMono.variable}`}
+      suppressHydrationWarning
     >
       <body
         className="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-blue-100 selection:text-blue-900"
         suppressHydrationWarning
       >
-        {children}
+        <I18nProvider>{children}</I18nProvider>
       </body>
     </html>
   );

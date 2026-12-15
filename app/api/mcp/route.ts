@@ -1,29 +1,51 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { handleMcpJsonRpc, MCP_TOOLS_CATALOG } from '@/lib/mcp/server';
+import { normalizeLocale } from '@/lib/i18n';
+import { getMcpToolsCatalog, handleMcpJsonRpc } from '@/lib/mcp/server';
 import { getSanitizedSageX3Status } from '@/lib/sage-x3/config';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const locale = normalizeLocale(
+    req.nextUrl.searchParams.get('locale') ?? req.headers.get('x-locale')
+  );
+  const tools = getMcpToolsCatalog(locale);
   return NextResponse.json({
     protocol: 'MCP JSON-RPC 2.0',
     server: 'sage-x3-accounting-mcp',
     version: '1.0.0',
-    toolsCount: MCP_TOOLS_CATALOG.length,
-    tools: MCP_TOOLS_CATALOG,
-    gateway: getSanitizedSageX3Status(),
+    toolsCount: tools.length,
+    tools,
+    gateway: getSanitizedSageX3Status(undefined, locale),
   });
 }
 
 export async function POST(req: NextRequest) {
+  const headerLocale = normalizeLocale(
+    req.nextUrl.searchParams.get('locale') ?? req.headers.get('x-locale')
+  );
   try {
-    const body = await req.json();
-    const response = await handleMcpJsonRpc(body);
+    const body = (await req.json()) as {
+      jsonrpc?: string;
+      id?: string | number | null;
+      method?: string;
+      params?: Record<string, unknown> & { locale?: string };
+    };
+    const locale = body.params?.locale
+      ? normalizeLocale(body.params.locale)
+      : headerLocale;
+    const response = await handleMcpJsonRpc(body, locale);
     return NextResponse.json(response);
   } catch {
     return NextResponse.json(
       {
         jsonrpc: '2.0',
         id: null,
-        error: { code: -32700, message: 'Error de parseo JSON en solicitud MCP.' },
+        error: {
+          code: -32700,
+          message:
+            headerLocale === 'en'
+              ? 'JSON parse error in MCP request.'
+              : 'Error de parseo JSON en solicitud MCP.',
+        },
       },
       { status: 400 }
     );

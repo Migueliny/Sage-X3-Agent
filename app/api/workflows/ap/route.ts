@@ -1,28 +1,46 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { runAccountsPayableWorkflow } from '@/lib/agents/accounting-orchestrator';
+import { normalizeLocale } from '@/lib/i18n';
 
 const BodySchema = z.object({
   invoiceId: z.string().min(1),
   idempotencyKey: z.string().optional(),
+  locale: z.enum(['es', 'en']).optional(),
 });
 
 export async function POST(req: NextRequest) {
+  const headerLocale = normalizeLocale(req.headers.get('x-locale'));
   try {
     const json = await req.json();
     const parsed = BodySchema.safeParse(json);
     if (!parsed.success) {
       return NextResponse.json(
-        { ok: false, error: 'Solicitud AP inválida: se requiere invoiceId.' },
+        {
+          ok: false,
+          error:
+            headerLocale === 'en'
+              ? 'Invalid AP request: invoiceId is required.'
+              : 'Solicitud AP inválida: se requiere invoiceId.',
+        },
         { status: 400 }
       );
     }
 
-    const result = await runAccountsPayableWorkflow(parsed.data);
+    const locale = parsed.data.locale ?? headerLocale;
+    const result = await runAccountsPayableWorkflow({ ...parsed.data, locale });
     return NextResponse.json(result, { status: result.ok ? 200 : 422 });
   } catch (err) {
     return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : 'Error interno en flujo AP.' },
+      {
+        ok: false,
+        error:
+          err instanceof Error
+            ? err.message
+            : headerLocale === 'en'
+              ? 'Internal error in AP workflow.'
+              : 'Error interno en flujo AP.',
+      },
       { status: 500 }
     );
   }
