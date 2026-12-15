@@ -218,6 +218,7 @@ Next.js carga automáticamente `.env` y `.env.local` (con prioridad de `.env.loc
 | `SAGE_X3_TECH_USER` | No | **Sí** | Código de usuario técnico mapeado en Sage X3 (`AUS`). |
 | `SAGE_X3_AUTO_APPROVE_LIMIT`, `_PRICE_TOLERANCE_PCT`, `_QTY_TOLERANCE_PCT`, `_BANK_FEE_TOLERANCE` | No | Recomendadas | Reglas de umbral HITL y tolerancias contables. |
 | `SAGE_X3_TIMEOUT_MS`, `_MAX_RETRIES`, `_ENABLE_FALLBACK_ON_MISSING_CONFIG` | No | Recomendadas | Control de *timeouts* HTTP, reintentos idempotentes y *fallback* seguro. |
+| `STATE_SIGNING_SECRET` | No | Opcional (Vercel) | Secreto HMAC-SHA256 para firmar snapshots de sesión entre funciones serverless en despliegues como Vercel (sin base de datos externa). |
 
 ---
 
@@ -596,6 +597,7 @@ Next.js loads `.env` and `.env.local` automatically (`.env.local` overrides `.en
 | `SAGE_X3_TECH_USER` | No | **Yes** | Mapped Sage X3 technical user code (`AUS`). |
 | `SAGE_X3_AUTO_APPROVE_LIMIT`, `_PRICE_TOLERANCE_PCT`, `_QTY_TOLERANCE_PCT`, `_BANK_FEE_TOLERANCE` | No | Recommended | Governance thresholds and matching tolerances. |
 | `SAGE_X3_TIMEOUT_MS`, `_MAX_RETRIES`, `_ENABLE_FALLBACK_ON_MISSING_CONFIG` | No | Recommended | HTTP timeout, idempotent retries, and strict missing-config behavior. |
+| `STATE_SIGNING_SECRET` | No | Optional (Vercel) | HMAC-SHA256 secret used to sign session state snapshots across stateless serverless functions (e.g., Vercel without an external DB). |
 
 ---
 

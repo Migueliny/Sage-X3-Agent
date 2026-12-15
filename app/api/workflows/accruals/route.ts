@@ -2,12 +2,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { runClosingAccrualsWorkflow } from '@/lib/agents/accounting-orchestrator';
 import { normalizeLocale } from '@/lib/i18n';
+import { runWithWorkbenchSeed } from '@/lib/persistence/store';
 
 const BodySchema = z.object({
   accrualId: z.string().min(1),
   targetPeriod: z.string().optional(),
   idempotencyKey: z.string().optional(),
   locale: z.enum(['es', 'en']).optional(),
+  stateSnapshot: z.unknown().optional(),
+  stateSignature: z.string().optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -29,8 +32,24 @@ export async function POST(req: NextRequest) {
     }
 
     const locale = parsed.data.locale ?? headerLocale;
-    const result = await runClosingAccrualsWorkflow({ ...parsed.data, locale });
-    return NextResponse.json(result, { status: result.ok ? 200 : 422 });
+    const { result, state, stateSignature, persistenceMode } =
+      await runWithWorkbenchSeed(
+        {
+          stateSnapshot: parsed.data.stateSnapshot,
+          stateSignature: parsed.data.stateSignature,
+        },
+        () =>
+          runClosingAccrualsWorkflow({
+            accrualId: parsed.data.accrualId,
+            targetPeriod: parsed.data.targetPeriod,
+            idempotencyKey: parsed.data.idempotencyKey,
+            locale,
+          })
+      );
+    return NextResponse.json(
+      { ...result, state, stateSignature, persistenceMode },
+      { status: result.ok ? 200 : 422 }
+    );
   } catch (err) {
     return NextResponse.json(
       {

@@ -3,13 +3,20 @@
 import { useState } from 'react';
 import { Server, Terminal, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { formatMsg } from '@/lib/i18n';
-import type { AuditLogEntry, SageX3ConfigStatus } from '@/lib/types';
+import type { AuditLogEntry, SageX3ConfigStatus, WorkbenchState } from '@/lib/types';
 import { useI18n } from './I18nProvider';
 import { formatDateTime } from './formatters';
 
 interface AuditAndMcpViewProps {
   auditLog: AuditLogEntry[];
   sageX3Status: SageX3ConfigStatus;
+  stateSnapshot: WorkbenchState;
+  stateSignature?: string;
+  onSyncState: (
+    nextState: WorkbenchState,
+    nextSig?: string,
+    nextMode?: 'disk' | 'ephemeral'
+  ) => void;
   onRefreshState: () => Promise<void>;
 }
 
@@ -25,6 +32,9 @@ const MCP_PRESETS: Record<string, string> = {
 export default function AuditAndMcpView({
   auditLog,
   sageX3Status,
+  stateSnapshot,
+  stateSignature,
+  onSyncState,
   onRefreshState,
 }: AuditAndMcpViewProps) {
   const { locale, dict } = useI18n();
@@ -55,11 +65,29 @@ export default function AuditAndMcpView({
             arguments: parsedArgs,
             locale,
           },
+          stateSnapshot,
+          stateSignature,
+          includeWorkbenchState: true,
         }),
       });
       const data = await res.json();
-      setMcpResponse(JSON.stringify(data, null, 2));
-      await onRefreshState();
+      const { _workbench, ...cleanJsonRpc } = data as Record<string, unknown> & {
+        _workbench?: {
+          state?: WorkbenchState;
+          stateSignature?: string;
+          persistenceMode?: 'disk' | 'ephemeral';
+        };
+      };
+      setMcpResponse(JSON.stringify(cleanJsonRpc, null, 2));
+      if (_workbench?.state) {
+        onSyncState(
+          _workbench.state,
+          _workbench.stateSignature,
+          _workbench.persistenceMode
+        );
+      } else {
+        await onRefreshState();
+      }
     } catch (err) {
       setMcpResponse(
         JSON.stringify(

@@ -27,7 +27,13 @@ import {
   getMockSupplierInvoices,
 } from '../mock-dataset';
 import { callMcpTool, handleMcpJsonRpc } from '../mcp/server';
-import { getWorkbenchState, resetWorkbenchState } from '../persistence/store';
+import {
+  createInitialWorkbenchState,
+  getWorkbenchState,
+  resetWorkbenchState,
+  runWithWorkbenchSeed,
+  signWorkbenchState,
+} from '../persistence/store';
 import type { GovernancePolicy, JournalLine } from '../types';
 
 const DEFAULT_POLICY: GovernancePolicy = {
@@ -502,3 +508,68 @@ test('End-to-end workflows (AP, Bank Recon, Accruals, Closed Period, HITL Reject
   // Clean up back to default Spanish seed
   await resetWorkbenchState('es');
 });
+
+test('Serverless runWithWorkbenchSeed carries signed state seamlessly across stateless invocations (Vercel mode)', async () => {
+  const freshState = createInitialWorkbenchState('es');
+  const freshSig = signWorkbenchState(freshState);
+
+  // Lambda 1: runs AP workflow on INV-0143 -> routes to HITL
+  const lambda1 = await runWithWorkbenchSeed(
+    { stateSnapshot: freshState, stateSignature: freshSig, forceEphemeralSeed: true },
+    () => runAccountsPayableWorkflow({ invoiceId: 'INV-0143', locale: 'es' })
+  );
+
+  assert.equal(lambda1.result.ok, true);
+  assert.equal(lambda1.result.proposal?.status, 'PENDING_APPROVAL');
+  assert.equal(lambda1.state.proposals.length, 1);
+  assert.equal(lambda1.state.hitlQueue.length, 1);
+  assert.equal(
+    lambda1.state.invoices.find((i) => i.invoiceId === 'INV-0143')?.status,
+    'PENDING_APPROVAL'
+  );
+
+  // Tampered signature must NOT seed tampered state
+  const tampered = structuredClone(lambda1.state);
+  tampered.invoices[0].grossTotal = 999999;
+  const lambdaTampered = await runWithWorkbenchSeed(
+    {
+      stateSnapshot: tampered,
+      stateSignature: lambda1.stateSignature,
+      forceEphemeralSeed: true,
+    },
+    () => getWorkbenchState()
+  );
+  // Falls back to disk state rather than accepting tampered grossTotal
+  assert.notEqual(lambdaTampered.result.invoices[0].grossTotal, 999999);
+
+  // Lambda 2 (separate stateless container): receives signed state from Lambda 1 and approves HITL item
+  const hitlId = lambda1.state.hitlQueue[0].hitlId;
+  const lambda2 = await runWithWorkbenchSeed(
+    {
+      stateSnapshot: lambda1.state,
+      stateSignature: lambda1.stateSignature,
+      forceEphemeralSeed: true,
+    },
+    () =>
+      callMcpTool(
+        'approve_or_reject_item',
+        {
+          idempotencyKey: `serverless-approve-${hitlId}`,
+          hitlId,
+          decision: 'APPROVE',
+          decidedBy: 'controller@empresa.es',
+          comment: 'Aprobado en entorno serverless.',
+        },
+        'controller@empresa.es',
+        'es'
+      )
+  );
+
+  assert.equal(lambda2.result.ok, true);
+  assert.equal(lambda2.state.proposals[0].status, 'POSTED');
+  assert.equal(
+    lambda2.state.invoices.find((i) => i.invoiceId === 'INV-0143')?.status,
+    'POSTED'
+  );
+});
+

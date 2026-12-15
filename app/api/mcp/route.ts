@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { normalizeLocale } from '@/lib/i18n';
 import { getMcpToolsCatalog, handleMcpJsonRpc } from '@/lib/mcp/server';
+import { runWithWorkbenchSeed } from '@/lib/persistence/store';
 import { getSanitizedSageX3Status } from '@/lib/sage-x3/config';
 
 export async function GET(req: NextRequest) {
@@ -28,11 +29,29 @@ export async function POST(req: NextRequest) {
       id?: string | number | null;
       method?: string;
       params?: Record<string, unknown> & { locale?: string };
+      stateSnapshot?: unknown;
+      stateSignature?: string;
+      includeWorkbenchState?: boolean;
     };
     const locale = body.params?.locale
       ? normalizeLocale(body.params.locale)
       : headerLocale;
-    const response = await handleMcpJsonRpc(body, locale);
+
+    const { result: response, state, stateSignature, persistenceMode } =
+      await runWithWorkbenchSeed(
+        {
+          stateSnapshot: body.stateSnapshot,
+          stateSignature: body.stateSignature,
+        },
+        () => handleMcpJsonRpc(body, locale)
+      );
+
+    if (body.includeWorkbenchState) {
+      return NextResponse.json({
+        ...response,
+        _workbench: { state, stateSignature, persistenceMode },
+      });
+    }
     return NextResponse.json(response);
   } catch {
     return NextResponse.json(

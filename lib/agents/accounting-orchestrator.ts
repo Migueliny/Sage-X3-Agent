@@ -31,18 +31,21 @@ async function generateOptionalAuditNarrative(
       apiKey,
       httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
     });
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents: isEn
-        ? `Summarize in 2 concise, auditable sentences in English for a financial controller the following Sage X3 journal entry. Do not invent any codes.\nDocument: ${proposal.sourceDocumentRef}\nStatus: ${proposal.status}\nDebit/Credit: ${proposal.totalDebit.toFixed(2)} ${proposal.currency}\nValidations: ${proposal.reasoningSummary.validationsSummary}\nHITL Reason: ${proposal.reasoningSummary.escalationReason ?? 'None'}`
-        : `Resume en 2 frases concisas y auditables en español para un controller financiero el siguiente asiento contable de Sage X3. No inventes códigos.\nDocumento: ${proposal.sourceDocumentRef}\nEstado: ${proposal.status}\nDebe/Haber: ${proposal.totalDebit.toFixed(2)} ${proposal.currency}\nValidaciones: ${proposal.reasoningSummary.validationsSummary}\nMotivo HITL: ${proposal.reasoningSummary.escalationReason ?? 'Ninguno'}`,
-      config: {
-        systemInstruction: isEn
-          ? 'You are a senior accounting auditor specializing in Sage X3. Respond in at most 2 clear plain-text sentences without markdown.'
-          : 'Eres un auditor contable senior especialista en Sage X3. Responde en máximo 2 frases claras sin formato markdown.',
-      },
-    });
-    return response.text?.trim() || undefined;
+    const response = await Promise.race([
+      ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: isEn
+          ? `Summarize in 2 concise, auditable sentences in English for a financial controller the following Sage X3 journal entry. Do not invent any codes.\nDocument: ${proposal.sourceDocumentRef}\nStatus: ${proposal.status}\nDebit/Credit: ${proposal.totalDebit.toFixed(2)} ${proposal.currency}\nValidations: ${proposal.reasoningSummary.validationsSummary}\nHITL Reason: ${proposal.reasoningSummary.escalationReason ?? 'None'}`
+          : `Resume en 2 frases concisas y auditables en español para un controller financiero el siguiente asiento contable de Sage X3. No inventes códigos.\nDocumento: ${proposal.sourceDocumentRef}\nEstado: ${proposal.status}\nDebe/Haber: ${proposal.totalDebit.toFixed(2)} ${proposal.currency}\nValidaciones: ${proposal.reasoningSummary.validationsSummary}\nMotivo HITL: ${proposal.reasoningSummary.escalationReason ?? 'Ninguno'}`,
+        config: {
+          systemInstruction: isEn
+            ? 'You are a senior accounting auditor specializing in Sage X3. Respond in at most 2 clear plain-text sentences without markdown.'
+            : 'Eres un auditor contable senior especialista en Sage X3. Responde en máximo 2 frases claras sin formato markdown.',
+        },
+      }),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000)),
+    ]);
+    return response?.text?.trim() || undefined;
   } catch {
     return undefined;
   }

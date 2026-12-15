@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { normalizeLocale } from '@/lib/i18n';
-import { resetWorkbenchState } from '@/lib/persistence/store';
+import {
+  getPersistenceMode,
+  resetWorkbenchState,
+  signWorkbenchState,
+} from '@/lib/persistence/store';
 
 export async function POST(req: NextRequest) {
   let bodyLocale: string | undefined;
@@ -11,6 +15,14 @@ export async function POST(req: NextRequest) {
     bodyLocale = undefined;
   }
   const locale = normalizeLocale(bodyLocale ?? req.headers.get('x-locale'));
-  const state = await resetWorkbenchState(locale);
-  return NextResponse.json({ ok: true, state });
+  const [state, persistenceMode] = await Promise.all([
+    resetWorkbenchState(locale),
+    getPersistenceMode(),
+  ]);
+  return NextResponse.json({
+    ok: true,
+    state,
+    stateSignature: signWorkbenchState(state),
+    persistenceMode,
+  });
 }

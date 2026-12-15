@@ -30,8 +30,12 @@ import { formatCurrency, getStatusLabel } from './formatters';
 
 type ActiveTab = 'ap' | 'bank' | 'accruals' | 'hitl' | 'audit';
 
+const WORKBENCH_STORAGE_KEY = 'ledgerpilot_workbench_state_v1';
+
 interface WorkbenchPayload {
   state: WorkbenchState;
+  stateSignature?: string;
+  persistenceMode?: 'disk' | 'ephemeral';
   catalogs: CatalogBundle;
   fiscalPeriods: FiscalPeriod[];
   sageX3Status: SageX3ConfigStatus;
@@ -39,6 +43,27 @@ interface WorkbenchPayload {
 
 interface LedgerWorkbenchProps {
   initialData: WorkbenchPayload;
+}
+
+function readStoredEphemeralState(): { state: WorkbenchState; stateSignature?: string } | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(WORKBENCH_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { state?: WorkbenchState; stateSignature?: string };
+    if (
+      parsed?.state &&
+      Array.isArray(parsed.state.invoices) &&
+      Array.isArray(parsed.state.proposals) &&
+      Array.isArray(parsed.state.hitlQueue) &&
+      Array.isArray(parsed.state.auditLog)
+    ) {
+      return { state: parsed.state, stateSignature: parsed.stateSignature };
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
@@ -49,6 +74,31 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
   const [banner, setBanner] = useState<{ type: 'info' | 'error'; text: string } | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
 
+  const applyMutationState = useCallback(
+    (nextState: WorkbenchState, nextSig?: string, nextMode?: 'disk' | 'ephemeral') => {
+      setData((prev) => {
+        const mode = nextMode ?? prev.persistenceMode ?? 'disk';
+        if (mode === 'ephemeral' && typeof window !== 'undefined') {
+          try {
+            window.localStorage.setItem(
+              WORKBENCH_STORAGE_KEY,
+              JSON.stringify({ state: nextState, stateSignature: nextSig })
+            );
+          } catch {
+            // ignore storage quota errors
+          }
+        }
+        return {
+          ...prev,
+          state: nextState,
+          stateSignature: nextSig ?? prev.stateSignature,
+          persistenceMode: mode,
+        };
+      });
+    },
+    []
+  );
+
   const loadWorkbench = useCallback(
     async (targetLocale: Locale = locale) => {
       try {
@@ -57,7 +107,21 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
           throw new Error(formatMsg(dict.banners.httpErrorLoading, { status: res.status }));
         }
         const payload = (await res.json()) as WorkbenchPayload;
-        setData(payload);
+        setData((prev) => {
+          if (payload.persistenceMode === 'ephemeral') {
+            const stored = readStoredEphemeralState();
+            const hasClientProgress =
+              prev.state.auditLog.length > payload.state.auditLog.length ||
+              prev.state.proposals.length > payload.state.proposals.length;
+            if (hasClientProgress) {
+              return { ...payload, state: prev.state, stateSignature: prev.stateSignature };
+            }
+            if (stored && stored.state.auditLog.length >= payload.state.auditLog.length) {
+              return { ...payload, state: stored.state, stateSignature: stored.stateSignature };
+            }
+          }
+          return payload;
+        });
       } catch (err) {
         setBanner({
           type: 'error',
@@ -68,14 +132,29 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
     [locale, dict.banners.httpErrorLoading, dict.banners.errorLoadingSage]
   );
 
-  // Sync SSR catalogs/periods if initial browser locale differs from default 'es'
+  // Sync SSR catalogs/periods if initial browser locale differs from default 'es',
+  // and restore ephemeral session state in serverless deployments (e.g., Vercel)
   useEffect(() => {
     let cancelled = false;
     fetch(`/api/workbench?locale=${locale}`, { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .then((payload: WorkbenchPayload | null) => {
         if (!cancelled && payload) {
-          setData(payload);
+          setData((prev) => {
+            if (payload.persistenceMode === 'ephemeral') {
+              const hasClientProgress =
+                prev.state.auditLog.length > payload.state.auditLog.length ||
+                prev.state.proposals.length > payload.state.proposals.length;
+              if (hasClientProgress) {
+                return { ...payload, state: prev.state, stateSignature: prev.stateSignature };
+              }
+              const stored = readStoredEphemeralState();
+              if (stored && stored.state.auditLog.length >= payload.state.auditLog.length) {
+                return { ...payload, state: stored.state, stateSignature: stored.stateSignature };
+              }
+            }
+            return payload;
+          });
         }
       })
       .catch(() => undefined);
@@ -100,9 +179,19 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
           'Content-Type': 'application/json',
           'x-locale': locale,
         },
-        body: JSON.stringify({ invoiceId, locale }),
+        body: JSON.stringify({
+          invoiceId,
+          locale,
+          stateSnapshot: data.state,
+          stateSignature: data.stateSignature,
+        }),
       });
       const json = await res.json();
+      if (json.state) {
+        applyMutationState(json.state, json.stateSignature, json.persistenceMode);
+      } else {
+        await loadWorkbench(locale);
+      }
       if (!res.ok || !json.ok) {
         setBanner({ type: 'error', text: json.error || dict.banners.apFailed });
       } else {
@@ -114,7 +203,11 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
           }),
         });
       }
-      await loadWorkbench(locale);
+    } catch (err) {
+      setBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : dict.banners.apFailed,
+      });
     } finally {
       setBusyKey(null);
     }
@@ -130,9 +223,19 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
           'Content-Type': 'application/json',
           'x-locale': locale,
         },
-        body: JSON.stringify({ bankTxId, locale }),
+        body: JSON.stringify({
+          bankTxId,
+          locale,
+          stateSnapshot: data.state,
+          stateSignature: data.stateSignature,
+        }),
       });
       const json = await res.json();
+      if (json.state) {
+        applyMutationState(json.state, json.stateSignature, json.persistenceMode);
+      } else {
+        await loadWorkbench(locale);
+      }
       if (!res.ok || !json.ok) {
         setBanner({ type: 'error', text: json.error || dict.banners.bankFailed });
       } else {
@@ -144,7 +247,11 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
           }),
         });
       }
-      await loadWorkbench(locale);
+    } catch (err) {
+      setBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : dict.banners.bankFailed,
+      });
     } finally {
       setBusyKey(null);
     }
@@ -160,9 +267,20 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
           'Content-Type': 'application/json',
           'x-locale': locale,
         },
-        body: JSON.stringify({ accrualId, targetPeriod, locale }),
+        body: JSON.stringify({
+          accrualId,
+          targetPeriod,
+          locale,
+          stateSnapshot: data.state,
+          stateSignature: data.stateSignature,
+        }),
       });
       const json = await res.json();
+      if (json.state) {
+        applyMutationState(json.state, json.stateSignature, json.persistenceMode);
+      } else {
+        await loadWorkbench(locale);
+      }
       if (!res.ok || !json.ok) {
         setBanner({ type: 'error', text: json.error || dict.banners.accrualFailed });
       } else {
@@ -173,7 +291,11 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
           }),
         });
       }
-      await loadWorkbench(locale);
+    } catch (err) {
+      setBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : dict.banners.accrualFailed,
+      });
     } finally {
       setBusyKey(null);
     }
@@ -194,9 +316,19 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
           'Content-Type': 'application/json',
           'x-locale': locale,
         },
-        body: JSON.stringify({ ...params, locale }),
+        body: JSON.stringify({
+          ...params,
+          locale,
+          stateSnapshot: data.state,
+          stateSignature: data.stateSignature,
+        }),
       });
       const json = await res.json();
+      if (json.state) {
+        applyMutationState(json.state, json.stateSignature, json.persistenceMode);
+      } else {
+        await loadWorkbench(locale);
+      }
       if (!res.ok || !json.ok) {
         setBanner({ type: 'error', text: json.error || dict.banners.hitlFailed });
         return false;
@@ -208,8 +340,13 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
             ? dict.banners.hitlApproved
             : dict.banners.hitlRejected,
       });
-      await loadWorkbench(locale);
       return true;
+    } catch (err) {
+      setBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : dict.banners.hitlFailed,
+      });
+      return false;
     } finally {
       setBusyKey(null);
     }
@@ -219,7 +356,10 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
     setBusyKey('reset');
     setBanner(null);
     try {
-      await fetch('/api/workbench/reset', {
+      if (typeof window !== 'undefined') {
+        window.localStorage.removeItem(WORKBENCH_STORAGE_KEY);
+      }
+      const res = await fetch('/api/workbench/reset', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -227,8 +367,18 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
         },
         body: JSON.stringify({ locale }),
       });
-      await loadWorkbench(locale);
+      const json = await res.json();
+      if (json.state) {
+        applyMutationState(json.state, json.stateSignature, json.persistenceMode);
+      } else {
+        await loadWorkbench(locale);
+      }
       setBanner({ type: 'info', text: dict.banners.demoReset });
+    } catch (err) {
+      setBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : dict.banners.errorLoadingSage,
+      });
     } finally {
       setBusyKey(null);
     }
@@ -563,6 +713,9 @@ export default function LedgerWorkbench({ initialData }: LedgerWorkbenchProps) {
                 <AuditAndMcpView
                   auditLog={data.state.auditLog}
                   sageX3Status={data.sageX3Status}
+                  stateSnapshot={data.state}
+                  stateSignature={data.stateSignature}
+                  onSyncState={applyMutationState}
                   onRefreshState={() => loadWorkbench(locale)}
                 />
               ) : null}

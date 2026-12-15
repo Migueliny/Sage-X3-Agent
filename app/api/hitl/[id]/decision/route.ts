@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { normalizeLocale } from '@/lib/i18n';
 import { callMcpTool } from '@/lib/mcp/server';
+import { runWithWorkbenchSeed } from '@/lib/persistence/store';
 
 const DecisionSchema = z.object({
   decision: z.enum(['APPROVE', 'REJECT']),
@@ -9,6 +10,8 @@ const DecisionSchema = z.object({
   comment: z.string().optional().default(''),
   idempotencyKey: z.string().optional(),
   locale: z.enum(['es', 'en']).optional(),
+  stateSnapshot: z.unknown().optional(),
+  stateSignature: z.string().optional(),
 });
 
 export async function POST(
@@ -37,20 +40,31 @@ export async function POST(
     const idemKey =
       parsed.data.idempotencyKey || `hitl-dec-${id}-${parsed.data.decision}`;
 
-    const res = await callMcpTool(
-      'approve_or_reject_item',
-      {
-        idempotencyKey: idemKey,
-        hitlId: id,
-        decision: parsed.data.decision,
-        decidedBy: parsed.data.decidedBy,
-        comment: parsed.data.comment,
-      },
-      parsed.data.decidedBy,
-      locale
-    );
+    const { result: res, state, stateSignature, persistenceMode } =
+      await runWithWorkbenchSeed(
+        {
+          stateSnapshot: parsed.data.stateSnapshot,
+          stateSignature: parsed.data.stateSignature,
+        },
+        () =>
+          callMcpTool(
+            'approve_or_reject_item',
+            {
+              idempotencyKey: idemKey,
+              hitlId: id,
+              decision: parsed.data.decision,
+              decidedBy: parsed.data.decidedBy,
+              comment: parsed.data.comment,
+            },
+            parsed.data.decidedBy,
+            locale
+          )
+      );
 
-    return NextResponse.json(res, { status: res.ok ? 200 : 422 });
+    return NextResponse.json(
+      { ...res, state, stateSignature, persistenceMode },
+      { status: res.ok ? 200 : 422 }
+    );
   } catch (err) {
     return NextResponse.json(
       {
