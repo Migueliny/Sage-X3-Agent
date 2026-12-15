@@ -274,7 +274,7 @@ export interface UiDictionary {
 export const UI_DICTIONARIES: Record<Locale, UiDictionary> = {
   es: {
     common: {
-      appName: 'Sage X3 LedgerPilot',
+      appName: 'Sage X3 MCP Agent',
       heroTitle: 'Automatización Contable y Gobernanza HITL',
       resetDemo: 'Restaurar demo',
       detail: 'Detalle',
@@ -552,7 +552,7 @@ export const UI_DICTIONARIES: Record<Locale, UiDictionary> = {
   },
   en: {
     common: {
-      appName: 'Sage X3 LedgerPilot',
+      appName: 'Sage X3 MCP Agent',
       heroTitle: 'Accounting Automation & HITL Governance',
       resetDemo: 'Reset demo',
       detail: 'Details',

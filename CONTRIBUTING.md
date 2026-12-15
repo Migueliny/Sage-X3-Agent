@@ -1,4 +1,4 @@
-# Guía de Contribución / Contributing Guide — Sage X3 LedgerPilot
+# Guía de Contribución / Contributing Guide — Sage X3 MCP Agent
 
 > **[🇪🇸 Español](#-español)** · **[🇬🇧 English](#-english)**
 
@@ -6,7 +6,7 @@
 
 # 🇪🇸 Español
 
-¡Gracias por tu interés en mejorar **Sage X3 LedgerPilot**! Este repositorio es público y **está abierto a propuestas de mejora de toda la comunidad**: desarrolladores, arquitectos ERP, consultores funcionales de Sage X3, auditores y profesionales de contabilidad y finanzas.
+¡Gracias por tu interés en mejorar **Sage X3 MCP Agent**! Este repositorio es público y **está abierto a propuestas de mejora de toda la comunidad**: desarrolladores, arquitectos ERP, consultores funcionales de Sage X3, auditores y profesionales de contabilidad y finanzas.
 
 No necesitas acceso a un entorno real de Sage X3 para colaborar: puedes probar cualquier cambio al 100% en **modo simulación (`DATA_SOURCE_MODE=mock`)**.
 
@@ -22,8 +22,8 @@ No necesitas acceso a un entorno real de Sage X3 para colaborar: puedes probar c
 
 1. **Haz un Fork** del repositorio a tu cuenta de GitHub y clónalo en tu equipo:
    ```bash
-   git clone https://github.com/<tu-usuario>/<nombre-del-repo>.git
-   cd <nombre-del-repo>
+   git clone https://github.com/<tu-usuario>/sage-x3-mcp-agent.git
+   cd sage-x3-mcp-agent
    ```
 2. **Prepara el entorno en modo simulación (`mock`)**:
    ```bash
@@ -76,7 +76,7 @@ Abre un **Issue** en GitHub indicando:
 
 # 🇬🇧 English
 
-Thank you for your interest in improving **Sage X3 LedgerPilot**! This is a public repository and **we warmly welcome improvement proposals from the entire community**: software engineers, ERP architects, Sage X3 functional consultants, auditors, and accounting/finance professionals.
+Thank you for your interest in improving **Sage X3 MCP Agent**! This is a public repository and **we warmly welcome improvement proposals from the entire community**: software engineers, ERP architects, Sage X3 functional consultants, auditors, and accounting/finance professionals.
 
 You do not need access to a live Sage X3 server to contribute: everything can be developed and tested 100% safely in **simulation mode (`DATA_SOURCE_MODE=mock`)**.
 
@@ -92,8 +92,8 @@ You do not need access to a live Sage X3 server to contribute: everything can be
 
 1. **Fork** the repository to your GitHub account and clone it locally:
    ```bash
-   git clone https://github.com/<your-username>/<repo-name>.git
-   cd <repo-name>
+   git clone https://github.com/<your-username>/sage-x3-mcp-agent.git
+   cd sage-x3-mcp-agent
    ```
 2. **Set up the safe `mock` environment**:
    ```bash

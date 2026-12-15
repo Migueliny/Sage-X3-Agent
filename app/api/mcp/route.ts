@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   const tools = getMcpToolsCatalog(locale);
   return NextResponse.json({
     protocol: 'MCP JSON-RPC 2.0',
-    server: 'sage-x3-accounting-mcp',
+    server: 'sage-x3-mcp-agent',
     version: '1.0.0',
     toolsCount: tools.length,
     tools,

@@ -22,18 +22,18 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Sage X3 LedgerPilot — Automatización Contable y Gobernanza HITL',
+  title: 'Sage X3 MCP Agent — Automatización Contable y Gobernanza HITL',
   description:
     'Plataforma operativa de automatización contable, servidor MCP y control Human-in-the-Loop para Sage X3.',
   openGraph: {
-    title: 'Sage X3 LedgerPilot — Automatización Contable y Gobernanza HITL',
+    title: 'Sage X3 MCP Agent — Automatización Contable y Gobernanza HITL',
     description:
       'Plataforma operativa de automatización contable, servidor MCP y control Human-in-the-Loop para Sage X3.',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Sage X3 LedgerPilot — Automatización Contable y Gobernanza HITL',
+    title: 'Sage X3 MCP Agent — Automatización Contable y Gobernanza HITL',
     description:
       'Plataforma operativa de automatización contable, servidor MCP y control Human-in-the-Loop para Sage X3.',
   },

@@ -1199,7 +1199,7 @@ export async function handleMcpJsonRpc(
         result: {
           protocolVersion: '2025-03-26',
           serverInfo: {
-            name: 'sage-x3-accounting-mcp',
+            name: 'sage-x3-mcp-agent',
             version: '1.0.0',
           },
           capabilities: {

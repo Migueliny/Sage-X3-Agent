@@ -1,4 +1,4 @@
-# Sage X3 LedgerPilot — Automatización Contable, Servidor MCP y Gobernanza HITL / Accounting Automation, MCP Server & HITL Governance
+# Sage X3 MCP Agent — Automatización Contable, Servidor MCP y Gobernanza HITL / Accounting Automation, MCP Server & HITL Governance
 
 > **[🇪🇸 Leer en Español](#-parte-i--español)** · **[🇬🇧 Read in English](#-part-ii--english)**
 >
@@ -12,7 +12,7 @@
 
 ## 1. Repositorio Público, Invitación a Probar y Llamada a Mejoras
 
-**Sage X3 LedgerPilot** pasa a ser un **repositorio público**. Es una plataforma operativa completa y bilingüe (`ES | EN`) que automatiza flujos contables críticos para **Sage X3** (Cuentas a Pagar / *3-Way Match*, Conciliación Bancaria y Cierre / Devengos) mediante un servidor **MCP (Model Context Protocol)** tipado, un motor contable determinista y una cola de aprobación **Human-in-the-Loop (HITL)** con trazabilidad e idempotencia.
+**Sage X3 MCP Agent** pasa a ser un **repositorio público**. Es una plataforma operativa completa y bilingüe (`ES | EN`) que automatiza flujos contables críticos para **Sage X3** (Cuentas a Pagar / *3-Way Match*, Conciliación Bancaria y Cierre / Devengos) mediante un servidor **MCP (Model Context Protocol)** tipado, un motor contable determinista y una cola de aprobación **Human-in-the-Loop (HITL)** con trazabilidad e idempotencia.
 
 ### Pruébalo en minutos sin servidor Sage X3 ni riesgos
 No necesitas acceso a un ERP real ni experiencia avanzada en programación para evaluar la aplicación:
@@ -71,8 +71,8 @@ Necesitas un ordenador (Windows, Mac o Linux) con conexión a internet y **un ú
 
 #### Opción B (Si ya usas Git): Clonar el repositorio
 ```bash
-git clone <URL_DEL_REPOSITORIO>
-cd <NOMBRE_DE_LA_CARPETA>
+git clone https://github.com/<tu-usuario>/sage-x3-mcp-agent.git
+cd sage-x3-mcp-agent
 ```
 
 #### Cómo abrir la terminal exactamente dentro de esa carpeta
@@ -130,7 +130,7 @@ Cuando veas en pantalla un mensaje parecido a `Ready in ...` y `http://localhost
 ---
 
 ### Paso 4 — Primer recorrido guiado para usuarios NO-IT
-Ya dentro de la pantalla principal de **Sage X3 LedgerPilot**, sigue este recorrido de 5 minutos para comprobar cómo trabaja el agente contable y la gobernanza:
+Ya dentro de la pantalla principal de **Sage X3 MCP Agent**, sigue este recorrido de 5 minutos para comprobar cómo trabaja el agente contable y la gobernanza:
 
 1. **Probar Cuentas a Pagar (*3-Way Match*)**:
    - En la pestaña **Cuentas a Pagar**, pulsa **Ejecutar flujo** en **`FAC-2026-0141`** (`1.754,50 €`). Comprobarás que el sistema cruza Factura + Pedido + Recepción, verifica que el Debe y el Haber cuadran al céntimo y la contabiliza automáticamente (`Contabilizado`).
@@ -391,7 +391,7 @@ Para pasar de modo prueba (`mock`) a tu entorno real de **Sage X3**, sustituye *
 
 ## 1. Public Repository, Try-It-Now & Call for Contributions
 
-**Sage X3 LedgerPilot** is now a **public repository**. It is a full-featured, bilingual (`ES | EN`) accounting automation platform for **Sage X3** (Accounts Payable / 3-Way Match, Bank & Subledger Reconciliation, and Period Close / Accruals) powered by a typed **MCP (Model Context Protocol)** server, a deterministic accounting & compliance engine, and a strict **Segregation of Duties (SoD) + Human-in-the-Loop (HITL)** approval workflow.
+**Sage X3 MCP Agent** is now a **public repository**. It is a full-featured, bilingual (`ES | EN`) accounting automation platform for **Sage X3** (Accounts Payable / 3-Way Match, Bank & Subledger Reconciliation, and Period Close / Accruals) powered by a typed **MCP (Model Context Protocol)** server, a deterministic accounting & compliance engine, and a strict **Segregation of Duties (SoD) + Human-in-the-Loop (HITL)** approval workflow.
 
 ### Try it immediately with zero Sage X3 server and zero risk
 You do not need access to a live ERP environment or advanced programming skills to test the platform:
@@ -450,8 +450,8 @@ You need a computer (Windows, macOS, or Linux) with internet access and **one fr
 
 #### Option B (If you use Git): Clone the repository
 ```bash
-git clone <REPOSITORY_URL>
-cd <PROJECT_FOLDER_NAME>
+git clone https://github.com/<your-username>/sage-x3-mcp-agent.git
+cd sage-x3-mcp-agent
 ```
 
 #### How to open the Terminal directly inside that folder
@@ -509,7 +509,7 @@ Once the Terminal shows `Ready in ...` and `http://localhost:3000`:
 ---
 
 ### Step 4 — Guided 5-minute walkthrough for NON-IT users
-Inside **Sage X3 LedgerPilot**, try these scenarios right away:
+Inside **Sage X3 MCP Agent**, try these scenarios right away:
 
 1. **Accounts Payable & 3-Way Match**:
    - In the **Accounts Payable** tab, click **Run workflow** on **`FAC-2026-0141`** (`€1,754.50`). It matches Invoice + Purchase Order + Goods Receipt, verifies balanced Debit/Credit lines, and posts automatically (`Posted`).
